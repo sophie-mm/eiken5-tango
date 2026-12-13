@@ -185,6 +185,10 @@
   .mt-1 { margin-top: 0.25rem; } .mt-2 { margin-top: 0.5rem; } .mt-3 { margin-top: 0.75rem; }
   .mt-4 { margin-top: 1rem; } .mt-6 { margin-top: 1.5rem; } .mt-8 { margin-top: 2rem; }
   .pt-4 { padding-top: 1rem; } .pt-6 { padding-top: 1.5rem; }
+  /* カード画面では横の動きをアプリが受け取る（右スワイプで前のカードへ。
+     付けないとブラウザの「戻る」動きに取られて戻れない）。
+     縦スクロールは今までどおりブラウザに任せる。 */
+  .study-wrap { touch-action: pan-y; overscroll-behavior-x: none; }
   /* スクロール中も右上に常に出る小さいボタン */
   .scroll-top-btn {
     position: fixed; z-index: 40; white-space: nowrap;
@@ -674,7 +678,7 @@ function renderStudy() {
   var idx = SENTENCES.findIndex(function (x) { return x.id === s.id; });
   var nextSentence = SENTENCES[idx + 1];
 
-  var wrap = h("div", { "class": "pt-4" }, [
+  var wrap = h("div", { "class": "pt-4 study-wrap" }, [
     h("div", { "class": "row-between" }, [
       h("button", { type: "button", "class": "pill-btn", text: "一覧へ戻る",
         onclick: function () { view = { name: "chapter", chapter: s.chapter }; render(); } }),
@@ -1119,6 +1123,8 @@ function renderTable(key) {
 // スワイプでカードを移動する。左へスワイプで次のカード、
 // 右へスワイプで前のカード。タップ（めくる動き）とぶつからないよう、
 // 横にしっかり動いたときだけ反応して、直後のタップは無効にする。
+// カード画面の touch-action: pan-y（.study-wrap）で横の動きを
+// アプリが受け取るので、右スワイプがブラウザの「戻る」に取られない。
 var touchStartPos = null;
 var swipedAt = 0;
 app.addEventListener("touchstart", function (e) {
