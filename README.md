@@ -43,8 +43,6 @@
 
 ```
 https://あなたのユーザー名.github.io/eiken5-tango/
-https://sophie-mm.github.io/eiken5-tango/
-
 ```
 
 ### 4. スマホで使う
