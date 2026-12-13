@@ -15,6 +15,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
 <title>英検5級 単語・塊・例文</title>
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-MZS8GKSCCC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-MZS8GKSCCC');
+</script>
 <style>
   :root {
     color-scheme: light dark;
@@ -476,6 +484,8 @@ function renderHome() {
     ]));
   });
   wrap.appendChild(list);
+  wrap.appendChild(h("p", { "class": "small dim center", style: "margin-top:2rem;line-height:1.7",
+    text: "アクセス解析（Google Analytics）を使っています。学習の記録はこの端末の中だけに残ります。" }));
   app.appendChild(wrap);
 }
 
