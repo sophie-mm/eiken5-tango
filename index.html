@@ -38,6 +38,8 @@
     --pink-soft: #fde7ee;
     --mint: #2e8b6e;
     --mint-soft: #dff3e8;
+    /* テストの頭文字の薄い赤 */
+    --first-letter: #e58aa5;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -53,6 +55,7 @@
       --pink-soft: #46293a;
       --mint: #7fd3ae;
       --mint-soft: #24453a;
+      --first-letter: #f0a8bc;
     }
   }
   * { box-sizing: border-box; }
@@ -278,6 +281,96 @@
   .guide-point { margin-top: 1.25rem; border-radius: 1.5rem; background: var(--pink-soft); padding: 1rem 1.25rem; line-height: 1.7; }
   .guide-nav { margin-top: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
   .guide-next-btn { border-radius: 999px; background: var(--mint); color: #fff; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 700; }
+
+  /* 文一覧の各文の「学習」と「テスト」 */
+  .sentence-actions { margin-top: 0.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .learn-btn {
+    min-width: 0; white-space: nowrap; border-radius: 999px; padding: 0.625rem 0.5rem;
+    background: var(--accent); color: var(--on-accent); font-size: 1.125rem; font-weight: 700;
+  }
+  .test-btn {
+    min-width: 0; white-space: nowrap; border-radius: 999px; padding: 0.625rem 0.5rem;
+    border: 2px solid var(--accent); background: var(--surface); font-size: 1.125rem; font-weight: 700;
+  }
+  .test-btn.done { border-color: var(--mint); background: var(--mint-soft); color: var(--mint); }
+  .next-goal-row { margin-top: 1rem; display: flex; gap: 0.5rem; }
+  .next-goal-row .primary-btn { flex: 1; min-width: 0; white-space: nowrap; padding-left: 0.25rem; padding-right: 0.25rem; font-size: 1rem; }
+  .next-test-btn {
+    flex-shrink: 0; white-space: nowrap; border-radius: 999px; padding: 0.75rem 1rem;
+    border: 2px solid var(--accent); background: var(--surface); font-size: 1.125rem; font-weight: 700;
+  }
+  /* テスト（グリッド吸着）：答えのBOXは隙間ゼロで接触して並び、
+     単語カードは下にばらばらに並ぶ。頭文字は、はまる前は薄い赤、
+     はまったら単語全体がこのアプリの文字色になる。記号はBOXに
+     せず、単語のBOXにくっつけて表示する。 */
+  .first-letter { color: var(--first-letter); }
+  .test-wrap { padding-top: 0.5rem; }
+  .test-how { margin: 0.75rem 0 0; text-align: center; font-size: 0.875rem; font-weight: 700; }
+  .test-card { margin-top: 0.5rem; border-radius: 2rem; background: var(--surface); padding: 1.25rem; box-shadow: 0 1px 3px rgba(74,52,40,0.08); }
+  .test-translation { margin: 0; text-align: center; font-size: 1.25rem; font-weight: 700; line-height: 1.375; }
+  .test-done-note { margin: 0.25rem 0 0; text-align: center; font-size: 0.875rem; font-weight: 700; color: var(--accent); }
+  .test-boxes { position: relative; margin-top: 1rem; display: flex; flex-wrap: wrap; justify-content: center; }
+  .test-token { display: flex; align-items: stretch; }
+  .test-prefix { display: flex; align-items: flex-start; padding-top: 0.25rem; font-size: 1.25rem; font-weight: 700; }
+  .test-suffix { display: flex; align-items: flex-end; padding-bottom: 0.25rem; font-size: 1.25rem; font-weight: 700; line-height: 1; }
+  .test-box {
+    position: relative; display: grid; place-items: center; height: 46px;
+    border: 2px dashed var(--apricot); background: var(--surface);
+  }
+  .test-box.filled, .test-box.selected { border-style: solid; border-color: var(--accent); background: var(--pink-soft); }
+  .test-box input {
+    height: 100%; width: 100%; min-height: 0; padding: 0; border: none; background: transparent;
+    text-align: center; font: inherit; font-size: 1.25rem; font-weight: 700; outline: none;
+    color: var(--first-letter); caret-color: var(--first-letter);
+  }
+  .test-filled-btn {
+    height: 100%; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center;
+    padding: 0 0.25rem; font-size: 1.25rem; font-weight: 700; line-height: 1;
+  }
+  .test-filled-btn.long { font-size: 1.125rem; }
+  .test-filled-btn.longer { font-size: 1rem; }
+  .test-tray {
+    margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0.625rem; border-radius: 1.5rem; border: 2px dashed var(--border); background: var(--bg);
+    padding: 1rem 0.75rem;
+  }
+  .test-tray-card {
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    border-radius: 1rem; border: 2px solid var(--border); background: var(--surface);
+    padding: 0.5rem 0.875rem; font-size: 1.25rem; font-weight: 700; line-height: 1.25;
+    box-shadow: 0 1px 3px rgba(74,52,40,0.08);
+  }
+  .test-tray-card.ghost { opacity: 0.25; }
+  .test-complete { margin-top: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .test-complete button { min-width: 0; white-space: nowrap; border-radius: 999px; padding: 0.75rem 0.25rem; font-size: 1.125rem; font-weight: 700; }
+  .test-complete .back { border: 2px solid var(--border); background: var(--surface); }
+  .test-complete .next { background: var(--accent); color: var(--on-accent); }
+  .test-flying {
+    position: fixed; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center;
+    border-radius: 1rem; border: 2px solid var(--border); background: var(--surface);
+    padding: 0.5rem 0.875rem; font-size: 1.25rem; font-weight: 700; line-height: 1.25;
+    box-shadow: 0 10px 25px rgba(74,52,40,0.25);
+  }
+  .test-flying.letter { display: grid; place-items: center; border: none; background: var(--pink-soft); color: var(--first-letter); }
+  /* BOXの上の行に覆われていない上辺の描き直し */
+  .test-top-seg { position: absolute; top: 0; height: 0; z-index: 3; pointer-events: none; }
+  @keyframes test-shake-x {
+    0%, 100% { transform: translateX(0); }
+    18% { transform: translateX(-4px) rotate(-0.7deg); }
+    38% { transform: translateX(4px) rotate(0.7deg); }
+    58% { transform: translateX(-3px); }
+    78% { transform: translateX(2px); }
+  }
+  .test-shake { animation: test-shake-x 0.45s ease; }
+  @keyframes test-pop-in {
+    0% { transform: scale(0.82); }
+    55% { transform: scale(1.13); }
+    100% { transform: scale(1); }
+  }
+  .test-pop { animation: test-pop-in 0.38s cubic-bezier(0.34, 1.6, 0.64, 1); }
+  @media (prefers-reduced-motion: reduce) {
+    .test-shake, .test-pop { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -422,7 +515,7 @@ function loadProgress() {
         var done = parsed.done || {};
         var v = parsed.v;
         if (typeof v === "number" && v >= 11) {
-          return { units: units, done: done, v: v };
+          return { units: units, done: done, test: parsed.test || {}, v: v < 12 ? 12 : v };
         }
         if (v === 10 || v === 9) {
           // 前の公開版（1,058文・カード8,665枚）の記録。夏と冬の文が
@@ -431,9 +524,9 @@ function loadProgress() {
           // 移し替える。他の文もカードも同じ番号なので、そのまま。
           units = applySummerWinterFixes(units);
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, v: 11 }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, test: {}, v: 12 }));
           } catch (e) { /* 保存できなくても、移し替えた記録で続ける */ }
-          return { units: units, done: done, v: 11 };
+          return { units: units, done: done, test: {}, v: 12 };
         }
         if (v === 8) {
           // 前の公開版（1,058文・カード8,735枚）の記録。名前や名詞の
@@ -441,9 +534,9 @@ function loadProgress() {
           // 移し替える。
           units = applySummerWinterFixes(applyNameFixes(mergeFormCards(units)));
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, v: 11 }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, test: {}, v: 12 }));
           } catch (e) { /* 保存できなくても、移し替えた記録で続ける */ }
-          return { units: units, done: done, v: 11 };
+          return { units: units, done: done, test: {}, v: 12 };
         }
         if (v !== 4 && v !== 6) {
           // 900文の版の記録を、940文の番号へ移し替える。
@@ -487,19 +580,21 @@ function loadProgress() {
         units = applySummerWinterFixes(applyNameFixes(splitUnits));
         done = splitDone;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, v: 11 }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ units: units, done: done, test: {}, v: 12 }));
         } catch (e) { /* 保存できなくても、移し替えた記録で続ける */ }
-        return { units: units, done: done, v: 11 };
+        return { units: units, done: done, test: {}, v: 12 };
       }
     }
   } catch (e) { /* 保存が読めないときは最初から */ }
-  return { units: {}, done: {}, v: 11 };
+  return { units: {}, done: {}, test: {}, v: 12 };
 }
 function saveProgress() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) { /* 容量不足などは無視 */ }
 }
 function unitStatus(unit) { return progress.units[unit.refId] || null; }
 function sentenceDone(s) { return !!progress.done[s.id]; }
+// テストの記録は学習の記録とは別に、同じ端末の中に残る。
+function sentenceTestDone(s) { return !!(progress.test && progress.test[s.id]); }
 
 // 略した書き方は、表示はそのままで、読み上げるときだけ読み方に
 // 変える。Mr. をそのまま渡すと、パソコンの音声が間違って読むことが
@@ -620,6 +715,7 @@ function render() {
   if (view.name === "home") renderHome();
   else if (view.name === "chapter") renderChapter(view.chapter);
   else if (view.name === "study") renderStudy();
+  else if (view.name === "test") renderTest();
   else if (view.name === "guide") renderGuideList();
   else if (view.name === "guidePage") renderGuidePage(view.guideId, view.returnTo);
   else if (view.name === "table") renderTable(view.chapter);
@@ -678,7 +774,7 @@ function renderHome() {
   });
   wrap.appendChild(list);
   wrap.appendChild(h("p", { "class": "small dim center", style: "margin-top:2rem;line-height:1.7",
-    text: "アクセス解析（Google Analytics）を使っています。学習の記録はこの端末の中だけに残ります。" }));
+    text: "アクセス解析（Google Analytics）を使っています。学習とテストの記録はこの端末の中だけに残ります。" }));
   app.appendChild(wrap);
 }
 
@@ -697,7 +793,7 @@ function renderChapter(key) {
       title,
       h("span", { "class": "small bold dim", style: "margin-left:0.5rem", text: items.length + "文" })
     ]),
-    h("p", { "class": "small dim mt-1", text: "前の文が分かってから次の文へ進む順番になっているよ。どの文を選んでも、続きからじゃなく最初の単語から始まるよ。" })
+    h("p", { "class": "small dim mt-1", text: "前の文が分かってから次の文へ進む順番になっているよ。どの文を選んでも、続きからじゃなく最初の単語から始まるよ。「学習」は今までのカード、「テスト」は単語カードを並べるテストだよ。" })
   ]);
 
   var progressCard = h("div", { "class": "card mt-4", style: "padding:1rem" }, [
@@ -713,6 +809,7 @@ function renderChapter(key) {
     h("p", { "class": "small dim mt-2", text:
       items.length + "文のうち" + doneCount + "文が言えるようになった" +
       (counts.known > 0 && counts.known < counts.total ? "・" + PRAISE[counts.known % PRAISE.length] : "") }),
+    h("p", { "class": "small dim mt-1", text: "テストできた文 " + items.filter(sentenceTestDone).length + "文" }),
     counts.known === counts.total && counts.total > 0
       ? h("p", { "class": "small bold mt-1", style: "color:var(--accent)", text: "ぜんぶ覚えたね、覚えた肉球だよ🐾" })
       : null
@@ -724,8 +821,13 @@ function renderChapter(key) {
       h("p", { "class": "kicker", text: doneCount === items.length ? "もう一度やってみよう" : "つぎはこれ！" }),
       h("h2", { style: "margin-top:0.25rem;font-size:1.25rem;line-height:1.4", text: next.goalTitle }),
       h("p", { "class": "small dim mt-1", text: "ステップ" + next.step + "、新しく増えるもの：" + next.newElement }),
-      h("button", { type: "button", "class": "primary-btn mt-4", text: "最初の単語からはじめよう！",
-        onclick: function () { startStudy(next.id); } })
+      h("div", { "class": "next-goal-row" }, [
+        h("button", { type: "button", "class": "primary-btn", text: "最初の単語からはじめよう！",
+          onclick: function () { startStudy(next.id); } }),
+        h("button", { type: "button", "class": "next-test-btn", text: "テスト",
+          "aria-label": next.goalTitle + "のテストをする",
+          onclick: function () { startTest(next.id); } })
+      ])
     ]));
   }
 
@@ -735,11 +837,11 @@ function renderChapter(key) {
     var wordCount = s.units.filter(function (u) { return u.kind === "単語"; }).length;
     var chunkCount = s.units.filter(function (u) { return u.kind === "塊"; }).length;
     var symbolCount = s.units.filter(function (u) { return u.kind === "記号"; }).length;
-    list.appendChild(h("button", {
-      type: "button", "class": "card sentence-btn",
-      "aria-label": s.goalTitle + "を最初の単語からはじめる",
-      onclick: function () { startStudy(s.id); }
-    }, [
+    // 各文に「学習」と「テスト」。学習は今までのカード画面、
+    // テストは単語カードを並べるグリッド吸着テスト。テストが
+    // できたらボタンに肉球が付いて、一覧で分かる。
+    var testDone = sentenceTestDone(s);
+    list.appendChild(h("div", { "class": "card sentence-btn" }, [
       h("span", { style: "display:flex;align-items:center;gap:0.75rem" }, [
         h("span", { "class": "num-badge", text: String(s.order) }),
         h("span", { style: "min-width:0;flex:1" }, [
@@ -751,11 +853,21 @@ function renderChapter(key) {
             text: "ステップ" + s.step + "・新しく増えるもの：" + s.newElement }),
           h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem",
             text: "単語" + wordCount + "、塊" + chunkCount + "、記号" + symbolCount })
-        ]),
-        h("span", { "class": "chev", "aria-hidden": "true", text: "›" })
+        ])
       ]),
       h("span", { style: "display:block;margin-top:0.75rem" }, [
         progressBar(sCounts.known, sCounts.studying, sCounts.total, false)
+      ]),
+      h("div", { "class": "sentence-actions" }, [
+        h("button", { type: "button", "class": "learn-btn", text: "学習",
+          "aria-label": s.goalTitle + "を学習する",
+          onclick: function () { startStudy(s.id); } }),
+        h("button", { type: "button", "class": "test-btn" + (testDone ? " done" : ""),
+          text: testDone ? "テストできた🐾" : "テスト",
+          "aria-label": testDone
+            ? s.goalTitle + "のテストをする。テストできた文"
+            : s.goalTitle + "のテストをする",
+          onclick: function () { startTest(s.id); } })
       ])
     ]));
   });
@@ -769,10 +881,10 @@ function renderChapter(key) {
   resetBtn.addEventListener("click", function () {
     resetArea.textContent = "";
     resetArea.appendChild(h("div", { "class": "card", style: "padding:1rem" }, [
-      h("p", { "class": "small", text: "覚えた記録をぜんぶ消して、最初からにする？" }),
+      h("p", { "class": "small", text: "覚えた記録とテストの記録をぜんぶ消して、最初からにする？" }),
       h("div", { style: "margin-top:0.75rem;display:flex;justify-content:center;gap:0.75rem" }, [
         h("button", { type: "button", "class": "bold", style: "border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0.5rem 1.25rem", text: "消して最初から",
-          onclick: function () { progress = { units: {}, done: {}, v: 11 }; saveProgress(); render(); } }),
+          onclick: function () { progress = { units: {}, done: {}, test: {}, v: 12 }; saveProgress(); render(); } }),
         h("button", { type: "button", "class": "bold", style: "border-radius:999px;border:2px solid var(--border);padding:0.5rem 1.25rem", text: "やめておく",
           onclick: function () { render(); } })
       ])
@@ -1380,6 +1492,595 @@ function renderTable(key) {
   });
   wrap.appendChild(list);
   app.appendChild(wrap);
+}
+
+// テストはグリッド吸着。その文の単語カードが下にばらばらに並び、
+// 上に答えのBOXが隙間ゼロで接触して並ぶ。カードをつかんだ瞬間に
+// 正解のBOXへ飛んで入り、空のBOXをタップして頭文字を打つと、
+// そのカードが飛んできて吸着する。間違った頭文字なら、近づいて
+// 弾かれる。頭文字は、はまる前は薄い赤、はまったら単語全体が
+// このアプリの文字色になる。記号はBOXにせず、単語のBOXに
+// くっつけて表示する。音は発音だけ：吸着したらその単語、
+// 完成したら全文、発音マークを押したらいつでも正解の全文。
+// テストの記録は学習の記録とは別に端末の中に残る。
+var testState = null;
+var testFlyKey = 0;
+
+// 例文を単語と、その前後にくっつく記号に分ける。最後のピリオドは
+// 最後の単語の suffix になり、BOXの後ろに付く。カンマも同じ。
+// 引用符は、開く方は次の単語の prefix、閉じる方は前の単語の
+// suffix になる。
+function parseTestSentence(s) {
+  var text = s.text;
+  var matches = [];
+  var re = /(?:Mr|Ms|Mrs|Dr|Mt)\.|\$?\d+(?::\d+)?|[A-Za-z]+(?:['-][A-Za-z]+)*/g;
+  var m;
+  while ((m = re.exec(text)) !== null) matches.push({ word: m[0], index: m.index });
+  if (matches.length === 0 || matches.length !== s.words.length) {
+    return s.words.map(function (w) { return { word: w.surface, prefix: "", suffix: "" }; });
+  }
+  var tokens = [];
+  var prefix = text.slice(0, matches[0].index).trim();
+  matches.forEach(function (match, i) {
+    var end = match.index + match.word.length;
+    var nextStart = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    var segment = text.slice(end, nextStart);
+    var nextPrefix = "";
+    // 空白のあとに引用符があって、そのまま次の単語が来るなら開く引用符。
+    if (segment.length > 1 && segment.charAt(segment.length - 1) === '"' &&
+        segment.charAt(segment.length - 2) === " ") {
+      nextPrefix = '"';
+      segment = segment.slice(0, -1);
+    }
+    tokens.push({ word: match.word, prefix: prefix, suffix: segment.trim() });
+    prefix = nextPrefix;
+  });
+  return tokens;
+}
+function normTestWord(word) {
+  return word.toLowerCase().replace(/[^a-z0-9']/g, "");
+}
+// 頭文字として打つ文字。$102 なら 1、6:00 なら 6。
+function testKeyLetter(word) {
+  var m = word.match(/[A-Za-z0-9]/);
+  return m ? m[0].toLowerCase() : "";
+}
+// カードの表示。頭文字だけ薄い赤、残りはこのアプリの文字色。
+function testCardWord(word, plain) {
+  var span = h("span");
+  if (plain) { span.textContent = word; return span; }
+  var m = word.match(/^([^A-Za-z0-9]*)([A-Za-z0-9])(.*)$/);
+  if (!m) { span.textContent = word; return span; }
+  if (m[1]) span.appendChild(document.createTextNode(m[1]));
+  span.appendChild(h("span", { "class": "first-letter", text: m[2] }));
+  if (m[3]) span.appendChild(document.createTextNode(m[3]));
+  return span;
+}
+function shuffledTestIds(count, words) {
+  var ids = [];
+  for (var i = 0; i < count; i++) ids.push(i);
+  for (var attempt = 0; attempt < 12; attempt++) {
+    for (var k = ids.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = ids[k]; ids[k] = ids[j]; ids[j] = t;
+    }
+    var same = ids.every(function (id, idx) {
+      return normTestWord(words[id] || "") === normTestWord(words[idx] || "");
+    });
+    if (!same || count < 2) break;
+  }
+  return ids;
+}
+function startTest(sentenceId) {
+  var s = SENTENCES.find(function (x) { return x.id === sentenceId; }) || SENTENCES[0];
+  var tokens = parseTestSentence(s);
+  var words = tokens.map(function (t) { return t.word; });
+  testState = {
+    sentenceId: s.id, tokens: tokens, words: words,
+    trayOrder: shuffledTestIds(words.length, words),
+    placed: words.map(function () { return null; }),
+    selectedBox: null, flying: null, queued: [],
+    shakingBox: null, snappedBox: null, busy: false,
+    pendingFocus: null, animatedKey: 0
+  };
+  view = { name: "test" };
+  render();
+}
+function testSentence() {
+  return SENTENCES.find(function (s) { return s.id === testState.sentenceId; }) || SENTENCES[0];
+}
+function testInTray() {
+  return testState.trayOrder.filter(function (id) {
+    return testState.placed.indexOf(id) < 0;
+  });
+}
+function renderTest() { drawTest(); }
+
+function drawTest() {
+  var s = testSentence();
+  var idx = SENTENCES.findIndex(function (x) { return x.id === s.id; });
+  var nextSentence = SENTENCES[idx + 1];
+  var inTray = testInTray();
+  var complete = testState.placed.every(function (p) { return p !== null; });
+
+  var wrap = h("div", { "class": "test-wrap" }, [
+    h("p", { "class": "goal-banner" }, [
+      h("span", { "class": "kicker", style: "display:block;line-height:1.25",
+        text: "テスト・" + s.chapter + " ステップ" + s.step + "（" + s.order + "文目）" }),
+      h("span", { "class": "goal-title", text: s.goalTitle })
+    ]),
+    h("nav", { "class": "study-nav", "aria-label": "テストの移動" }, [
+      h("button", { type: "button", "class": "study-nav-btn", text: "一覧へ戻る",
+        onclick: function () { view = { name: "chapter", chapter: s.chapter }; render(); } }),
+      h("button", { type: "button", "class": "study-nav-btn", text: "🔊 発音",
+        "aria-label": "正解の文の発音を聞く",
+        onclick: function () { speak(s.text.replace(/\b[AB]:\s*/g, "")); } }),
+      h("button", { type: "button", "class": "study-nav-btn", text: "リセット",
+        onclick: function () { resetTest(); } })
+    ]),
+    h("p", { "class": "test-how", text: "遊び方：①カードをつかむか②頭文字を打とう！" })
+  ]);
+
+  var card = h("section", { "class": "test-card",
+    "aria-label": s.goalTitle + " テスト" }, [
+    h("p", { "class": "test-translation", text: s.translation }),
+    sentenceTestDone(s)
+      ? h("p", { "class": "test-done-note", text: "🐾 テストできた文だよ" }) : null
+  ]);
+
+  var boxes = h("div", { "class": "test-boxes", "aria-label": "答えのボックス" });
+  testState.tokens.forEach(function (token, i) {
+    var cardId = testState.placed[i];
+    var filled = cardId !== null && cardId !== undefined;
+    var selected = testState.selectedBox === i && !filled;
+    var width = Math.max(44, Math.min(150, token.word.length * 12.5 + 20));
+    var box = h("div", {
+      "class": "test-box" + (filled ? " filled" : selected ? " selected" : "") +
+        (testState.shakingBox === i ? " test-shake" : ""),
+      role: "group", "aria-label": (i + 1) + "番目のボックス",
+      style: "width:" + width + "px"
+    });
+    box.dataset.state = filled ? "filled" : selected ? "selected" : "empty";
+    box.dataset.boxIndex = String(i);
+    box.addEventListener("pointerdown", function () {
+      if (!filled && !testState.busy) selectTestBox(i);
+    });
+    if (filled) {
+      var filledBtn = h("button", { type: "button",
+        "class": "test-filled-btn" +
+          (token.word.length > 11 ? " longer" : token.word.length > 8 ? " long" : "") +
+          (testState.snappedBox === i ? " test-pop" : ""),
+        "aria-label": "単語カード " + token.word + "。タップで下に戻る",
+        onclick: function () { returnTestCard(i); }
+      }, [testCardWord(token.word, true)]);
+      box.appendChild(filledBtn);
+    } else {
+      var input = h("input", { type: "text",
+        "aria-label": (i + 1) + "番目のボックス。頭文字を入力",
+        autocomplete: "off", autocapitalize: "none", autocorrect: "off",
+        spellcheck: "false", maxlength: "2" });
+      input.dataset.boxInput = String(i);
+      input.addEventListener("focus", function () {
+        if (!testState.busy) selectTestBox(i);
+      });
+      input.addEventListener("change", function () {});
+      input.addEventListener("input", function () {
+        var v = input.value;
+        input.value = "";
+        var ch = v.replace(/[^a-zA-Z0-9]/g, "").charAt(0);
+        if (ch) handleTestTypedLetter(i, ch.toLowerCase());
+      });
+      box.appendChild(input);
+    }
+    boxes.appendChild(h("span", { "class": "test-token" }, [
+      token.prefix
+        ? h("span", { "class": "test-prefix", "aria-hidden": "true", text: token.prefix }) : null,
+      box,
+      token.suffix
+        ? h("span", { "class": "test-suffix", "aria-hidden": "true", text: token.suffix }) : null
+    ]));
+  });
+  card.appendChild(boxes);
+
+  if (inTray.length > 0) {
+    var tray = h("div", { "class": "test-tray", "aria-label": "単語カード" });
+    inTray.forEach(function (cardId) {
+      var word = testState.words[cardId] || "";
+      var ghosted = testState.queued.indexOf(cardId) >= 0 ||
+        (testState.flying !== null && testState.flying.cardId === cardId);
+      var btn = h("button", { type: "button",
+        "class": "test-tray-card" + (ghosted ? " ghost" : ""),
+        "aria-label": "単語カード " + word + "。つかむとボックスへ入る"
+      }, [testCardWord(word, false)]);
+      btn.dataset.cardId = String(cardId);
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        grabTestCard(cardId);
+      });
+      tray.appendChild(btn);
+    });
+    card.appendChild(tray);
+  }
+
+  if (complete) {
+    card.appendChild(h("div", { "class": "test-complete" }, [
+      h("button", { type: "button", "class": "back", text: "一覧へ戻る",
+        onclick: function () { view = { name: "chapter", chapter: s.chapter }; render(); } }),
+      h("button", { type: "button", "class": "next", text: "次へ",
+        "aria-label": nextSentence ? "次の文のテストへ進む" : "一覧へ戻る",
+        onclick: function () {
+          if (nextSentence) startTest(nextSentence.id);
+          else { view = { name: "chapter", chapter: s.chapter }; render(); }
+        } })
+    ]));
+  }
+  wrap.appendChild(card);
+
+  if (testState.flying) {
+    var f = testState.flying;
+    var fly = h("div", {
+      "class": "test-flying" + (f.kind === "letter" ? " letter" : ""),
+      "aria-hidden": "true",
+      style: "left:" + f.from.left + "px;top:" + f.from.top + "px;width:" +
+        f.from.width + "px;height:" + f.from.height + "px"
+    }, [f.kind === "letter" ? document.createTextNode(f.word) : testCardWord(f.word, false)]);
+    wrap.appendChild(fly);
+  }
+
+  app.textContent = "";
+  app.appendChild(wrap);
+  layoutTestBoxBand();
+  if (testState.flying) startTestFlight();
+  if (testState.pendingFocus !== null) {
+    var focusIndex = testState.pendingFocus;
+    testState.pendingFocus = null;
+    window.setTimeout(function () {
+      var input = app.querySelector('[data-box-input="' + focusIndex + '"]');
+      if (input) input.focus({ preventScroll: true });
+    }, 0);
+  }
+}
+
+// BOX同士は隙間ゼロで接触させる。隣と接している辺の線は1本だけに
+// し、外側に出ている角だけ丸くする。カンマなどの記号が間に入る
+// 場所では接触していないので、その辺は残す。
+function layoutTestBoxBand() {
+  var boxes = Array.prototype.slice.call(app.querySelectorAll(".test-box"));
+  if (boxes.length === 0) return;
+  var R = 14;
+  var rects = boxes.map(function (el) {
+    return { el: el, l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth,
+             t: el.offsetTop, btm: el.offsetTop + el.offsetHeight };
+  });
+  var rows = [];
+  rects.forEach(function (rc) {
+    var row = null;
+    rows.forEach(function (rw) { if (Math.abs(rw[0].t - rc.t) < 2) row = rw; });
+    if (row) row.push(rc); else rows.push([rc]);
+  });
+  rows.forEach(function (row, ri) {
+    row.sort(function (a, b) { return a.l - b.l; });
+    var above = ri > 0 ? rows[ri - 1] : [];
+    var below = ri < rows.length - 1 ? rows[ri + 1] : [];
+    row.forEach(function (rc, ci) {
+      var b = rc.el;
+      Array.prototype.slice.call(b.querySelectorAll(".test-top-seg"))
+        .forEach(function (n) { n.remove(); });
+      var left = row[ci - 1];
+      var touchingLeft = left !== undefined && Math.abs(left.r - rc.l) < 3;
+      var touchingTop = above.some(function (a) {
+        return Math.min(a.r, rc.r) - Math.max(a.l, rc.l) > 2;
+      });
+      b.style.borderLeftWidth = touchingLeft ? "0px" : "2px";
+      b.style.borderTopWidth = touchingTop ? "0px" : "2px";
+      if (touchingTop) {
+        // 上の行に覆われていない部分の上辺だけ描き直す。
+        var ivs = above.map(function (a) {
+          return [Math.max(a.l, rc.l), Math.min(a.r, rc.r)];
+        }).filter(function (iv) { return iv[1] > iv[0]; })
+          .sort(function (x, y) { return x[0] - y[0]; });
+        var exposed = [];
+        var cursor = rc.l;
+        ivs.forEach(function (iv) {
+          if (iv[0] > cursor) exposed.push([cursor, iv[0]]);
+          if (iv[1] > cursor) cursor = iv[1];
+        });
+        if (cursor < rc.r) exposed.push([cursor, rc.r]);
+        var state = b.dataset.state || "empty";
+        exposed.forEach(function (seg) {
+          if (seg[1] - seg[0] < 2) return;
+          var span = document.createElement("span");
+          span.className = "test-top-seg";
+          span.style.left = (seg[0] - rc.l) + "px";
+          span.style.width = (seg[1] - seg[0]) + "px";
+          span.style.borderTop = state === "empty"
+            ? "2px dashed var(--apricot)" : "2px solid var(--accent)";
+          b.appendChild(span);
+        });
+      }
+      function coversLeft(list) {
+        return list.some(function (a) { return a.l < rc.l + 2 && a.r > rc.l + 2; });
+      }
+      function coversRight(list) {
+        return list.some(function (a) { return a.l < rc.r - 2 && a.r > rc.r - 2; });
+      }
+      function rad(on) { return on ? R + "px" : "0px"; }
+      var tl = !touchingLeft && !coversLeft(above);
+      var tr = ci === row.length - 1 && !coversRight(above);
+      var bl = !touchingLeft && !coversLeft(below);
+      var br = ci === row.length - 1 && !coversRight(below);
+      b.style.borderRadius = rad(tl) + " " + rad(tr) + " " + rad(br) + " " + rad(bl);
+    });
+  });
+}
+window.addEventListener("resize", function () {
+  if (view.name === "test") layoutTestBoxBand();
+});
+
+function selectTestBox(i) {
+  if (testState.busy || testState.placed[i] !== null) return;
+  testState.selectedBox = i;
+  // 描き直すと入力欄のフォーカスが外れるので、見た目だけ変える。
+  Array.prototype.slice.call(app.querySelectorAll(".test-box")).forEach(function (box) {
+    var bi = Number(box.dataset.boxIndex);
+    var filled = testState.placed[bi] !== null;
+    var selected = testState.selectedBox === bi && !filled;
+    box.classList.toggle("selected", selected);
+    box.dataset.state = filled ? "filled" : selected ? "selected" : "empty";
+  });
+  layoutTestBoxBand();
+}
+function testRectOf(el) {
+  var r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+function shakeTestBox(boxIndex) {
+  testState.shakingBox = boxIndex;
+  var box = app.querySelector('[data-box-index="' + boxIndex + '"]');
+  if (box) box.classList.add("test-shake");
+  window.setTimeout(function () {
+    testState.shakingBox = null;
+    var b = app.querySelector('[data-box-index="' + boxIndex + '"]');
+    if (b) b.classList.remove("test-shake");
+  }, 520);
+}
+function nextEmptyTestBox(from) {
+  var k;
+  for (k = from + 1; k < testState.placed.length; k++) {
+    if (testState.placed[k] === null) return k;
+  }
+  for (k = 0; k < from; k++) {
+    if (testState.placed[k] === null) return k;
+  }
+  return null;
+}
+function processTestQueue() {
+  if (testState.busy) return;
+  while (testState.queued.length > 0) {
+    var cardId = testState.queued.shift();
+    if (testState.placed.indexOf(cardId) >= 0) continue;
+    var boxIndex = -1;
+    testState.placed.forEach(function (p, i) {
+      if (boxIndex < 0 && p === null &&
+          normTestWord(testState.words[i] || "") === normTestWord(testState.words[cardId] || "")) {
+        boxIndex = i;
+      }
+    });
+    if (boxIndex >= 0) { startTestPlace(cardId, boxIndex, false); return; }
+  }
+}
+function finishTestPlace(cardId, boxIndex, viaTyping) {
+  var s = testSentence();
+  testState.placed[boxIndex] = cardId;
+  testState.busy = false;
+  testState.flying = null;
+  testState.snappedBox = boxIndex;
+  window.setTimeout(function () { testState.snappedBox = null; }, 450);
+  if (testState.placed.every(function (p) { return p !== null; })) {
+    testState.selectedBox = null;
+    if (!progress.test) progress.test = {};
+    progress.test[s.id] = true;
+    saveProgress();
+    speak(s.text.replace(/\b[AB]:\s*/g, ""));
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+  } else {
+    speak(testState.words[boxIndex] || "");
+    var following = nextEmptyTestBox(boxIndex);
+    testState.selectedBox = following;
+    if (viaTyping && following !== null) testState.pendingFocus = following;
+  }
+  drawTest();
+  processTestQueue();
+}
+function startTestPlace(cardId, boxIndex, viaTyping) {
+  var src = app.querySelector('[data-card-id="' + cardId + '"]');
+  var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
+  if (!src || !target) { finishTestPlace(cardId, boxIndex, viaTyping); return; }
+  testState.busy = true;
+  testFlyKey += 1;
+  testState.flying = {
+    key: testFlyKey, kind: "place", word: testState.words[boxIndex] || "",
+    cardId: cardId, boxIndex: boxIndex, viaTyping: viaTyping,
+    from: testRectOf(src), to: testRectOf(target)
+  };
+  drawTest();
+}
+function startTestRepelCard(cardId, boxIndex) {
+  var src = app.querySelector('[data-card-id="' + cardId + '"]');
+  var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
+  if (!src || !target) return;
+  testState.busy = true;
+  testFlyKey += 1;
+  testState.flying = {
+    key: testFlyKey, kind: "repel", word: testState.words[cardId] || "",
+    cardId: cardId, boxIndex: boxIndex, viaTyping: true,
+    from: testRectOf(src), to: testRectOf(target)
+  };
+  drawTest();
+}
+function startTestRepelLetter(letter, boxIndex) {
+  var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
+  if (!target) return;
+  testState.busy = true;
+  testFlyKey += 1;
+  var to = testRectOf(target);
+  testState.flying = {
+    key: testFlyKey, kind: "letter", word: letter,
+    cardId: null, boxIndex: boxIndex, viaTyping: true,
+    from: { left: to.left + to.width / 2 - 20, top: to.top + to.height / 2 - 20,
+            width: 40, height: 40 },
+    to: to
+  };
+  drawTest();
+  shakeTestBox(boxIndex);
+}
+
+// 飛んでいるカードの動き。吸着は、最初はゆっくり引かれて、最後に
+// ぐっとBOXへ吸い込まれる。弾かれるカードは、BOXの手前まで
+// 近づいてから跳ね返ってトレイへ戻る。
+function startTestFlight() {
+  var flying = testState.flying;
+  if (!flying || testState.animatedKey === flying.key) return;
+  var el = app.querySelector(".test-flying");
+  if (!el || !el.animate) return;
+  testState.animatedKey = flying.key;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var dur = reduced ? 0.35 : 1;
+  var from = flying.from, to = flying.to;
+  var anim;
+  var shakeTimer;
+  if (flying.kind === "place") {
+    var dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    var dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    var sx = to.width / from.width;
+    var sy = to.height / from.height;
+    anim = el.animate([
+      { transform: "translate(0,0) scale(1) rotate(0deg)" },
+      { transform: "translate(" + dx * 0.07 + "px," + (dy * 0.07 - 3) +
+          "px) scale(1.03) rotate(-1.5deg)", offset: 0.26 },
+      { transform: "translate(" + dx * 0.3 + "px," + (dy * 0.3 - 6) +
+          "px) scale(1.06) rotate(-1deg)", offset: 0.5 },
+      { transform: "translate(" + dx * 0.76 + "px," + (dy * 0.76 - 3) +
+          "px) scale(" + (1 + (sx - 1) * 0.7) + "," + (1 + (sy - 1) * 0.7) +
+          ") rotate(-0.3deg)", offset: 0.76 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy +
+          ") rotate(0deg)" }
+    ], { duration: 540 * dur, easing: "linear", fill: "forwards" });
+  } else if (flying.kind === "repel") {
+    var stopCx = to.left + to.width / 2;
+    var stopCy = to.top + to.height + 26;
+    var rdx = stopCx - (from.left + from.width / 2);
+    var rdy = stopCy - (from.top + from.height / 2);
+    shakeTimer = window.setTimeout(function () { shakeTestBox(flying.boxIndex); }, 420 * dur);
+    anim = el.animate([
+      { transform: "translate(0,0) rotate(0deg)", offset: 0 },
+      { transform: "translate(" + rdx + "px," + rdy + "px) rotate(1deg) scale(1.03)", offset: 0.43 },
+      { transform: "translate(" + rdx + "px," + (rdy + 28) + "px) rotate(-3deg) scale(1.01)", offset: 0.61 },
+      { transform: "translate(" + (rdx - 8) + "px," + (rdy + 32) + "px) rotate(2deg)", offset: 0.73 },
+      { transform: "translate(0,0) rotate(0deg) scale(1)", offset: 1 }
+    ], { duration: 980 * dur, easing: "cubic-bezier(.34,1.2,.64,1)", fill: "forwards" });
+  } else {
+    anim = el.animate([
+      { transform: "translate(0,0) scale(.6) rotate(0deg)", opacity: 0 },
+      { transform: "translate(0,0) scale(1.05) rotate(-2deg)", opacity: 1, offset: 0.3 },
+      { transform: "translate(6px,42px) scale(1) rotate(8deg)", opacity: 1, offset: 0.62 },
+      { transform: "translate(14px,74px) scale(.75) rotate(14deg)", opacity: 0 }
+    ], { duration: 600 * dur, easing: "cubic-bezier(.34,1.2,.64,1)", fill: "forwards" });
+  }
+  var done = false;
+  function finish() {
+    if (done) return;
+    done = true;
+    if (flying.kind === "place" && flying.cardId !== null) {
+      finishTestPlace(flying.cardId, flying.boxIndex, flying.viaTyping);
+    } else {
+      testState.busy = false;
+      testState.flying = null;
+      testState.pendingFocus = flying.boxIndex;
+      drawTest();
+      processTestQueue();
+    }
+  }
+  anim.onfinish = finish;
+  anim.oncancel = finish;
+  window.setTimeout(finish, 1400);
+  if (shakeTimer !== undefined && reduced) { /* 揺れのタイマーはそのまま */ }
+}
+
+function grabTestCard(cardId) {
+  if (testState.placed.indexOf(cardId) >= 0 ||
+      testState.queued.indexOf(cardId) >= 0) return;
+  if (testState.busy) {
+    // 別のカードが飛んでいる間につかんだカードも覚えておいて、
+    // 続けて順番に入れる。描き直すと飛んでいるカードが止まるので、
+    // つかんだカードを薄くするだけにする。
+    testState.queued.push(cardId);
+    var btn = app.querySelector('[data-card-id="' + cardId + '"]');
+    if (btn) btn.classList.add("ghost");
+    return;
+  }
+  var boxIndex = -1;
+  testState.placed.forEach(function (p, i) {
+    if (boxIndex < 0 && p === null &&
+        normTestWord(testState.words[i] || "") === normTestWord(testState.words[cardId] || "")) {
+      boxIndex = i;
+    }
+  });
+  if (boxIndex >= 0) startTestPlace(cardId, boxIndex, false);
+}
+function handleTestTypedLetter(boxIndex, ch) {
+  if (testState.busy || testState.placed[boxIndex] !== null) return;
+  var expected = testState.words[boxIndex] || "";
+  var inTray = testInTray();
+  if (ch === testKeyLetter(expected)) {
+    var cardId = null;
+    inTray.forEach(function (id) {
+      if (cardId === null &&
+          normTestWord(testState.words[id] || "") === normTestWord(expected)) {
+        cardId = id;
+      }
+    });
+    if (cardId !== null) { startTestPlace(cardId, boxIndex, true); return; }
+  }
+  var wrongCard = null;
+  inTray.forEach(function (id) {
+    if (wrongCard === null && testKeyLetter(testState.words[id] || "") === ch) {
+      wrongCard = id;
+    }
+  });
+  if (wrongCard !== null) startTestRepelCard(wrongCard, boxIndex);
+  else startTestRepelLetter(ch, boxIndex);
+}
+// 入力欄にフォーカスがなくても、キーボードの頭文字を受け取る。
+document.addEventListener("keydown", function (e) {
+  if (view.name !== "test" || !testState || testState.busy ||
+      e.metaKey || e.ctrlKey || e.altKey) return;
+  var tag = document.activeElement && document.activeElement.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (!/^[a-zA-Z0-9]$/.test(e.key)) return;
+  var idx = testState.selectedBox;
+  if (idx === null || testState.placed[idx] !== null) {
+    idx = testState.placed.indexOf(null);
+  }
+  if (idx >= 0) {
+    selectTestBox(idx);
+    handleTestTypedLetter(idx, e.key.toLowerCase());
+  }
+});
+function returnTestCard(boxIndex) {
+  if (testState.busy) return;
+  testState.placed[boxIndex] = null;
+  testState.selectedBox = boxIndex;
+  drawTest();
+}
+function resetTest() {
+  if (testState.busy) return;
+  testState.placed = testState.words.map(function () { return null; });
+  testState.trayOrder = shuffledTestIds(testState.words.length, testState.words);
+  testState.selectedBox = null;
+  drawTest();
 }
 
 // スワイプでカードを移動する。左へスワイプで次のカード、
