@@ -2,7 +2,7 @@
    更新が届くよう、ページ本体はネットワーク優先（取れたら最新、ダメならキャッシュ）。 */
 "use strict";
 
-var CACHE = "eiken5-cache-v13";
+var CACHE = "eiken5-cache-v15";
 var PRECACHE = [
   "./",
   "./index.html",
