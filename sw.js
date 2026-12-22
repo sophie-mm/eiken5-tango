@@ -1,18 +1,16 @@
 /* 英検5級 単語・塊・例文 service worker (GitHub Pages 配布版用)
-   更新が届くよう、ページ本体はネットワーク優先（取れたら最新、ダメならキャッシュ）。 */
+   更新が届くよう、ページ本体はネットワーク優先（取れたら最新、ダメならキャッシュ）。
+   章のデータは、開いた章だけをキャッシュに残して、次からは通信なしで開けるようにする。
+   最初に全部は読み込まない（しょぼいスマホでも初回が軽いように）。 */
 "use strict";
 
-var CACHE = "eiken5-cache-v15";
+var CACHE = "eiken5-cache-v16";
 var PRECACHE = [
   "./",
   "./index.html",
   "./assets/manifest.webmanifest",
-  "./assets/oboeta-paw.webp",
-  "./assets/apple-touch-icon.png",
   "./assets/favicon-32.png",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png",
-  "./assets/icon-maskable-512.png"
+  "./assets/oboeta-paw.webp"
 ];
 
 self.addEventListener("install", function (event) {
@@ -52,8 +50,10 @@ self.addEventListener("fetch", function (event) {
     /* ネットワーク優先：新しい版があればそちら、オフラインならキャッシュ */
     event.respondWith(
       fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        if (res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
         return res;
       }).catch(function () {
         return caches.match(req).then(function (cached) {
@@ -62,12 +62,14 @@ self.addEventListener("fetch", function (event) {
       })
     );
   } else {
-    /* 画像などはキャッシュ優先 */
+    /* 章のデータや画像はキャッシュ優先：一度開いた章は通信なしで開ける */
     event.respondWith(
       caches.match(req).then(function (cached) {
         return cached || fetch(req).then(function (res) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+          if (res.ok) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+          }
           return res;
         });
       })
