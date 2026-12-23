@@ -378,7 +378,7 @@
 <main id="app"></main>
 <script>
 "use strict";
-// 軽量版（ver17）：最初は章の一覧だけを読み込む。章の文とカードは
+// 軽量版（ver18）：最初は章の一覧だけを読み込む。章の文とカードは
 // data/chapter-NN.json に章ごとに分かれていて、章を選んだときに
 // その章だけを読み込む。一度読み込んだ章は端末の中（キャッシュ）に
 // 残るので、次からは通信なしでも開ける。画面・文字・色・記録の
@@ -392,7 +392,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v17";
+var CACHE_NAME = "eiken5-cache-v18";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
