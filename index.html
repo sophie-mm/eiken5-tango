@@ -2104,10 +2104,11 @@ function finishTestPlace(cardId, boxIndex) {
   testState.snappedBox = boxIndex;
   window.setTimeout(function () { testState.snappedBox = null; }, 450);
   if (testState.placed.every(function (p) { return p !== null; })) {
-    if (!progress.test) progress.test = {};
-    progress.test[s.id] = true;
-    // 順番の間違いも誤操作もなく完成したら、この文を「覚えた」にする。
+    // 順番の間違いも誤操作もなく完成したときだけ、合格済み＋「覚えた」にする。
+    // 間違えた回は合格済みにしない（前に合格済みの文はそのまま維持）。
     if (testState.mistakes === 0) {
+      if (!progress.test) progress.test = {};
+      progress.test[s.id] = true;
       s.units.forEach(function (u) { progress.units[u.refId] = "known"; });
       progress.done[s.id] = true;
     }
