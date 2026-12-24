@@ -973,7 +973,7 @@ function progressBar(known, studying, total, tall) {
   ]);
   return h("span", { style: "display:block" }, [bar]);
 }
-// 文と単語・塊で数え方が違うので、バーを2本に分けて出す。
+// 進み具合は文の数で出す（単語・塊の方は数が多いので出さない）。
 function labeledProgress(label, known, studying, total, unit, tall) {
   if (total === 0) return null;
   var pct = Math.round((known / total) * 100);
@@ -987,8 +987,7 @@ function labeledProgress(label, known, studying, total, unit, tall) {
 }
 function dualProgress(sentence, unit, tall) {
   return h("div", null, [
-    labeledProgress("文", sentence.known, sentence.studying, sentence.total, "文", tall),
-    labeledProgress("単語・塊", unit.known, unit.studying, unit.total, "個", tall)
+    labeledProgress("文", sentence.known, sentence.studying, sentence.total, "文", tall)
   ]);
 }
 
