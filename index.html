@@ -402,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v24";
+var CACHE_NAME = "eiken5-cache-v25";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1574,7 +1574,7 @@ function sentenceCard(s, nextSentence) {
       } }),
     h("button", { type: "button", "class": "row-btn big next",
       "aria-label": nextSentence ? "次の文へ進む" : "一覧へ戻る",
-      text: "次へ",
+      text: "次の文へ",
       onclick: function () {
         if (nextSentence) startStudy(nextSentence.id);
         else { view = { name: "chapter", chapter: s.chapter }; render(); }
@@ -2027,7 +2027,7 @@ function drawTest() {
     card.appendChild(h("div", { "class": "test-complete" }, [
       h("button", { type: "button", "class": "back", text: "一覧へ戻る",
         onclick: function () { view = { name: "chapter", chapter: s.chapter }; render(); } }),
-      h("button", { type: "button", "class": "next", text: "次へ",
+      h("button", { type: "button", "class": "next", text: "次の文へ",
         "aria-label": nextSentence ? "次の文のテストへ進む" : "一覧へ戻る",
         onclick: function () {
           if (nextSentence) startTest(nextSentence.id);
