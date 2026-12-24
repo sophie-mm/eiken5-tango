@@ -517,7 +517,7 @@ function openChapter(key) {
 }
 // トップ画面の進み具合。章のデータを読まずに、カードの枚数と記録から数える。
 function homeChapterCounts(meta) {
-  var known = 0, studying = 0, total = 0, doneCount = 0;
+  var known = 0, studying = 0, total = 0, doneCount = 0, sentenceStudying = 0;
   meta.units.forEach(function (unitTotal, i) {
     var id = sentenceIdOf(meta.first + i);
     total += unitTotal;
@@ -531,8 +531,10 @@ function homeChapterCounts(meta) {
     known += k;
     if (touched > 0 || progress.done[id]) studying += unitTotal - k;
     if (progress.done[id]) doneCount++;
+    else if (touched > 0) sentenceStudying++;
   });
-  return { known: known, studying: studying, total: total, doneCount: doneCount };
+  return { known: known, studying: studying, total: total, doneCount: doneCount,
+    sentenceStudying: sentenceStudying, sentenceTotal: meta.units.length };
 }
 
 
@@ -971,6 +973,24 @@ function progressBar(known, studying, total, tall) {
   ]);
   return h("span", { style: "display:block" }, [bar]);
 }
+// 文と単語・塊で数え方が違うので、バーを2本に分けて出す。
+function labeledProgress(label, known, studying, total, unit, tall) {
+  if (total === 0) return null;
+  var pct = Math.round((known / total) * 100);
+  return h("div", { style: "margin-top:0.625rem" }, [
+    h("div", { "class": "row-between small", style: "align-items:baseline;margin-bottom:0.25rem" }, [
+      h("span", { "class": "bold", text: label }),
+      h("span", { "class": "dim", text: known + "/" + total + unit + "（" + pct + "%）" })
+    ]),
+    progressBar(known, studying, total, tall)
+  ]);
+}
+function dualProgress(sentence, unit, tall) {
+  return h("div", null, [
+    labeledProgress("文", sentence.known, sentence.studying, sentence.total, "文", tall),
+    labeledProgress("単語・塊", unit.known, unit.studying, unit.total, "個", tall)
+  ]);
+}
 
 function render() {
   app.textContent = "";
@@ -1017,8 +1037,6 @@ function renderHome() {
     if (!meta || meta.units.length === 0) return;
     var counts = homeChapterCounts(meta);
     var doneCount = counts.doneCount;
-    var sub = meta.units.length + "文のうち、" + doneCount + "文が言えるようになった";
-    if (counts.total > 0) sub += "。覚えた割合 " + Math.round((counts.known / counts.total) * 100) + "%";
     list.appendChild(h("button", {
       type: "button", "class": "card chapter-btn",
       "aria-label": ch.title + "を開く",
@@ -1028,9 +1046,10 @@ function renderHome() {
         h("span", { "class": "bold", style: "font-size:1.25rem", text: ch.title }),
         h("span", { "class": "chev", "aria-hidden": "true", text: "›" })
       ]),
-      h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem", text: sub }),
-      h("span", { style: "display:block;margin-top:0.75rem" }, [
-        progressBar(counts.known, counts.studying, counts.total, true)
+      h("span", { style: "display:block;margin-top:0.25rem" }, [
+        dualProgress(
+          { known: doneCount, studying: counts.sentenceStudying, total: counts.sentenceTotal },
+          counts, false)
       ])
     ]));
   });
@@ -1046,6 +1065,11 @@ function renderChapter(key) {
   var items = chapterSentences(key);
   var counts = unitCounts(items);
   var doneCount = items.filter(sentenceDone).length;
+  var sentenceStudying = items.filter(function (s) {
+    if (sentenceDone(s)) return false;
+    var c = sentenceCounts(s);
+    return c.known + c.studying > 0;
+  }).length;
 
   var wrap = h("div", { "class": "pt-4" }, [
     scrollTopButton(),
@@ -1060,17 +1084,15 @@ function renderChapter(key) {
 
   var progressCard = h("div", { "class": "card mt-4", style: "padding:1rem;background:var(--pink-soft)" }, [
     h("div", { "class": "row-between", style: "align-items:baseline" }, [
-      h("span", { "class": "bold" }, [
-        title + "の進み具合",
-        counts.total > 0 ? h("span", { "class": "small dim", style: "margin-left:0.5rem",
-          text: "覚えた割合 " + Math.round((counts.known / counts.total) * 100) + "%" }) : null
-      ]),
+      h("span", { "class": "bold", text: title + "の進み具合" }),
       h("span", { "aria-hidden": "true", text: "🐾" })
     ]),
-    h("div", { style: "margin-top:0.5rem" }, [progressBar(counts.known, counts.studying, counts.total, true)]),
-    h("p", { "class": "small dim mt-2", text:
-      items.length + "文のうち" + doneCount + "文が言えるようになった" +
-      (counts.known > 0 && counts.known < counts.total ? "・" + PRAISE[counts.known % PRAISE.length] : "") }),
+    dualProgress(
+      { known: doneCount, studying: sentenceStudying, total: items.length },
+      counts, true),
+    counts.known > 0 && counts.known < counts.total
+      ? h("p", { "class": "small dim mt-2", text: PRAISE[counts.known % PRAISE.length] })
+      : null,
     h("p", { "class": "small dim mt-1", text: "テスト合格済み " + items.filter(sentenceTestDone).length + "文" }),
     counts.known === counts.total && counts.total > 0
       ? h("p", { "class": "small bold mt-1", style: "color:var(--accent)", text: "ぜんぶ覚えたね、覚えた肉球だよ🐾" })

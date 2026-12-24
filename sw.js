@@ -4,7 +4,7 @@
    最初に全部は読み込まない（しょぼいスマホでも初回が軽いように）。 */
 "use strict";
 
-var CACHE = "eiken5-cache-v32";
+var CACHE = "eiken5-cache-v33";
 var PRECACHE = [
   "./",
   "./index.html",
