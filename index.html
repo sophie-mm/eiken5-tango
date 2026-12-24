@@ -1488,6 +1488,9 @@ function sentenceCard(s, nextSentence) {
     textP.appendChild(document.createTextNode(" "));
   });
   card.appendChild(textP);
+  if (s.comment) {
+    card.appendChild(h("p", { "class": "small dim", style: "margin-top:0.25rem", text: s.comment }));
+  }
 
   // 下側は2列に圧縮する。1列目は「例文を聞く」と「訳を見る」。
   card.appendChild(h("div", { "class": "sentence-row2" }, [
