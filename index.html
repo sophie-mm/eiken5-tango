@@ -88,12 +88,18 @@
   .chev { color: var(--dim); font-size: 1.125rem; flex-shrink: 0; }
   .stack { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
   .stack-sm { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 1.25rem; }
-  .bar { display: flex; width: 100%; overflow: hidden; border-radius: 999px; background: var(--border); height: 0.625rem; }
-  .bar.tall { height: 0.875rem; }
-  .bar .known { height: 100%; background: var(--accent); }
-  .bar .studying { height: 100%; background: var(--apricot); }
-  .bar-legend { margin-top: 0.375rem; display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; font-size: 0.875rem; color: var(--dim); }
-  .dot { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 999px; margin-right: 0.25rem; vertical-align: middle; }
+  .bar { display: flex; width: 100%; overflow: hidden; border-radius: 999px; background: #e3d9c8; height: 1.125rem; border: 1px solid var(--border); box-sizing: border-box; }
+  .bar.tall { height: 1.375rem; }
+  .bar .known, .bar .studying, .bar .untouched {
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden;
+  }
+  .bar .known { background: var(--accent); }
+  .bar .studying { background: var(--apricot); }
+  .bar .untouched { background: transparent; color: var(--dim); }
+  .bar-legend { margin-top: 0.4375rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1.125rem; font-size: 0.9375rem; color: var(--text); }
+  .bar-legend .lg b { font-size: 1.0625rem; }
+  .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 999px; margin-right: 0.3125rem; vertical-align: -0.0625rem; border: 1px solid rgba(62,56,47,0.18); }
   .pill-btn {
     border: 2px solid var(--border); background: var(--surface);
     border-radius: 999px; padding: 0.375rem 1rem; font-size: 0.875rem; font-weight: 700;
@@ -392,7 +398,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v19";
+var CACHE_NAME = "eiken5-cache-v20";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -784,7 +790,7 @@ var speakSeq = 0;
 function loadAudioIndex() {
   if (audioIndex) return Promise.resolve(audioIndex);
   if (!audioIndexPromise) {
-    audioIndexPromise = fetch("audio/audio-index.json?v=19").then(function (res) {
+    audioIndexPromise = fetch("audio/audio-index.json?v=20").then(function (res) {
       if (!res.ok) throw new Error("audio index load failed");
       return res.json();
     }).then(function (data) {
@@ -804,12 +810,19 @@ function stopCurrentAudio() {
   }
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
-function speakFallback(text) {
-  if (!("speechSynthesis" in window)) return;
+function speakFallback(text, done) {
+  if (!("speechSynthesis" in window)) { if (done) done(true); return; }
   window.speechSynthesis.cancel();
   var u = new SpeechSynthesisUtterance(expandAbbreviationsForSpeech(text));
   u.lang = "en-US";
   u.rate = 0.85;
+  if (done) {
+    var called = false;
+    var finish = function () { if (!called) { called = true; done(true); } };
+    u.onend = finish;
+    u.onerror = finish;
+    window.setTimeout(finish, 8000);
+  }
   window.speechSynthesis.speak(u);
 }
 function loadAudioBuffer(file) {
@@ -830,30 +843,39 @@ function loadAudioBuffer(file) {
   });
 }
 function speak(text) {
-  if (!text) return;
+  // 再生が終わったら true、途中で別の再生に割り込まれたら false で解決する。
+  // テストの最後の単語→例文全体のように、順番に鳴らすときに使う。
+  if (!text) return Promise.resolve(true);
   var seq = ++speakSeq;
   stopCurrentAudio();
+  return new Promise(function (resolve) {
   loadAudioIndex().then(function (index) {
     var entry = index.s[text] || index.w[text.toLowerCase()];
-    if (!entry) { if (seq === speakSeq) speakFallback(text); return; }
+    if (!entry) { if (seq === speakSeq) speakFallback(text, resolve); else resolve(false); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { if (seq === speakSeq) speakFallback(text); return; }
+    if (!AC) { if (seq === speakSeq) speakFallback(text, resolve); else resolve(false); return; }
     if (!audioCtx) audioCtx = new AC();
     var resume = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
     return resume.then(function () {
       return loadAudioBuffer(index.files[entry[0]]);
     }).then(function (buffer) {
-      if (seq !== speakSeq) return;
+      if (seq !== speakSeq) { resolve(false); return; }
       stopCurrentAudio();
       var src = audioCtx.createBufferSource();
       src.buffer = buffer;
       src.connect(audioCtx.destination);
       currentSource = src;
-      src.onended = function () { if (currentSource === src) currentSource = null; };
+      src.onended = function () {
+        if (currentSource === src) currentSource = null;
+        resolve(seq === speakSeq);
+      };
       src.start(0, entry[1], Math.max(0.05, entry[2] - entry[1]));
+    }).catch(function () {
+      if (seq === speakSeq) speakFallback(text, resolve); else resolve(false);
     });
   }).catch(function () {
-    if (seq === speakSeq) speakFallback(text);
+    if (seq === speakSeq) speakFallback(text, resolve); else resolve(false);
+  });
   });
 }
 
@@ -920,16 +942,27 @@ function unitCounts(sentences) {
 function progressBar(known, studying, total, tall) {
   if (total === 0) return null;
   var untouched = total - known - studying;
-  var pct = function (n) { return (n / total) * 100 + "%"; };
+  var pctNum = function (n) { return Math.round((n / total) * 100); };
+  // バーの中には、幅が足りるときだけ割合を書く。
+  function seg(cls, n) {
+    if (n <= 0) return null;
+    return h("span", { "class": cls, style: "width:" + ((n / total) * 100) + "%",
+      text: pctNum(n) >= 12 ? pctNum(n) + "%" : "" });
+  }
   var bar = h("span", { "class": "bar" + (tall ? " tall" : ""), role: "img",
-    "aria-label": "覚えた" + known + "個、勉強中" + studying + "個、未着手" + untouched + "個" }, [
-    known > 0 ? h("span", { "class": "known", style: "width:" + pct(known) }) : null,
-    studying > 0 ? h("span", { "class": "studying", style: "width:" + pct(studying) }) : null
+    "aria-label": "全部で" + total + "個。覚えた" + known + "個（" + pctNum(known) +
+      "%）、勉強中" + studying + "個（" + pctNum(studying) + "%）、未着手" +
+      untouched + "個（" + pctNum(untouched) + "%）" }, [
+    seg("known", known),
+    seg("studying", studying),
+    seg("untouched", untouched)
   ]);
   function legend(color, label, n) {
-    return h("span", null, [
+    return h("span", { "class": "lg" }, [
       h("span", { "class": "dot", style: "background:" + color, "aria-hidden": "true" }),
-      label + " " + n + "個"
+      label + " ",
+      h("b", { text: n + "個" }),
+      "（" + pctNum(n) + "%）"
     ]);
   }
   return h("span", { style: "display:block" }, [
@@ -937,7 +970,8 @@ function progressBar(known, studying, total, tall) {
     h("span", { "class": "bar-legend" }, [
       legend("var(--accent)", "覚えた", known),
       legend("var(--apricot)", "勉強中", studying),
-      legend("var(--border)", "未着手", untouched)
+      legend("#e3d9c8", "未着手", untouched),
+      h("span", { "class": "lg dim", text: "全部で" + total + "個" })
     ])
   ]);
 }
@@ -1042,7 +1076,7 @@ function renderChapter(key) {
     h("p", { "class": "small dim mt-2", text:
       items.length + "文のうち" + doneCount + "文が言えるようになった" +
       (counts.known > 0 && counts.known < counts.total ? "・" + PRAISE[counts.known % PRAISE.length] : "") }),
-    h("p", { "class": "small dim mt-1", text: "テストできた文 " + items.filter(sentenceTestDone).length + "文" }),
+    h("p", { "class": "small dim mt-1", text: "テスト合格済み " + items.filter(sentenceTestDone).length + "文" }),
     counts.known === counts.total && counts.total > 0
       ? h("p", { "class": "small bold mt-1", style: "color:var(--accent)", text: "ぜんぶ覚えたね、覚えた肉球だよ🐾" })
       : null
@@ -1071,8 +1105,8 @@ function renderChapter(key) {
     var chunkCount = s.units.filter(function (u) { return u.kind === "塊"; }).length;
     var symbolCount = s.units.filter(function (u) { return u.kind === "記号"; }).length;
     // 各文に「学習」と「テスト」。学習は今までのカード画面、
-    // テストは単語カードを並べるグリッド吸着テスト。テストが
-    // できたらボタンに肉球が付いて、一覧で分かる。
+    // テストは単語カードを並べるグリッド吸着テスト。テストに合格したら
+    // ボタンが「合格済み」になって、一覧で分かる。
     var testDone = sentenceTestDone(s);
     list.appendChild(h("div", { "class": "card sentence-btn" }, [
       h("span", { style: "display:flex;align-items:center;gap:0.75rem" }, [
@@ -1096,9 +1130,9 @@ function renderChapter(key) {
           "aria-label": s.goalTitle + "を学習する",
           onclick: function () { startStudy(s.id); } }),
         h("button", { type: "button", "class": "test-btn" + (testDone ? " done" : ""),
-          text: testDone ? "テストできた🐾" : "テスト",
+          text: testDone ? "合格済み" : "テスト",
           "aria-label": testDone
-            ? s.goalTitle + "のテストをする。テストできた文"
+            ? s.goalTitle + "のテストをする。合格済みの文"
             : s.goalTitle + "のテストをする",
           onclick: function () { startTest(s.id); } })
       ])
@@ -1842,7 +1876,7 @@ function startTest(sentenceId) {
     sentenceId: s.id, tokens: tokens, words: words,
     trayOrder: shuffledTestIds(words.length, words),
     placed: words.map(function () { return null; }),
-    selectedBox: null, flying: null, queued: [],
+    selectedBox: null, flying: null, queued: [], mistakes: 0,
     shakingBox: null, snappedBox: null, busy: false,
     pendingFocus: null, animatedKey: 0
   };
@@ -1887,7 +1921,7 @@ function drawTest() {
     "aria-label": s.goalTitle + " テスト" }, [
     h("p", { "class": "test-translation", text: s.translation }),
     sentenceTestDone(s)
-      ? h("p", { "class": "test-done-note", text: "🐾 テストできた文だよ" }) : null
+      ? h("p", { "class": "test-done-note", text: "🐾 合格済みの文だよ" }) : null
   ]);
 
   var boxes = h("div", { "class": "test-boxes", "aria-label": "答えのボックス" });
@@ -2133,6 +2167,9 @@ function processTestQueue() {
 }
 function finishTestPlace(cardId, boxIndex, viaTyping) {
   var s = testSentence();
+  // 文の順番どおり（左から順）に押せていないときは、誤りとして数える。
+  var placedBefore = testState.placed.filter(function (p) { return p !== null; }).length;
+  if (boxIndex !== placedBefore) testState.mistakes += 1;
   testState.placed[boxIndex] = cardId;
   testState.busy = false;
   testState.flying = null;
@@ -2142,8 +2179,18 @@ function finishTestPlace(cardId, boxIndex, viaTyping) {
     testState.selectedBox = null;
     if (!progress.test) progress.test = {};
     progress.test[s.id] = true;
+    // 順番の間違いも誤操作もなく完成したら、この文を「覚えた」にする。
+    if (testState.mistakes === 0) {
+      s.units.forEach(function (u) { progress.units[u.refId] = "known"; });
+      progress.done[s.id] = true;
+    }
     saveProgress();
-    speak(s.text.replace(/\b[AB]:\s*/g, ""));
+    // 最後の単語を読み上げてから、例文全体を読み上げる（重ねない）。
+    var lastWord = testState.words[boxIndex] || "";
+    var whole = s.text.replace(/\b[AB]:\s*/g, "");
+    speak(lastWord).then(function (finished) {
+      if (finished) speak(whole);
+    });
     if (document.activeElement && document.activeElement.blur) {
       document.activeElement.blur();
     }
@@ -2170,6 +2217,7 @@ function startTestPlace(cardId, boxIndex, viaTyping) {
   drawTest();
 }
 function startTestRepelCard(cardId, boxIndex) {
+  testState.mistakes += 1;
   var src = app.querySelector('[data-card-id="' + cardId + '"]');
   var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
   if (!src || !target) return;
@@ -2183,6 +2231,7 @@ function startTestRepelCard(cardId, boxIndex) {
   drawTest();
 }
 function startTestRepelLetter(letter, boxIndex) {
+  testState.mistakes += 1;
   var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
   if (!target) return;
   testState.busy = true;
@@ -2333,6 +2382,7 @@ document.addEventListener("keydown", function (e) {
 });
 function returnTestCard(boxIndex) {
   if (testState.busy) return;
+  testState.mistakes += 1;
   testState.placed[boxIndex] = null;
   testState.selectedBox = boxIndex;
   drawTest();
@@ -2340,6 +2390,8 @@ function returnTestCard(boxIndex) {
 function resetTest() {
   if (testState.busy) return;
   testState.placed = testState.words.map(function () { return null; });
+  testState.mistakes = 0;
+  testState.queued = [];
   testState.trayOrder = shuffledTestIds(testState.words.length, testState.words);
   testState.selectedBox = null;
   drawTest();
