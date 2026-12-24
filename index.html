@@ -129,7 +129,7 @@
   /* 今日の目標の文は、1行なら真ん中、2行になるときは左寄せ */
   .goal-title { display: block; margin-top: 0.125rem; font-weight: 700; line-height: 1.375; text-align: center; }
   .goal-title.multiline { text-align: left; }
-  /* 全体（1058文）の中の現在位置バー。進捗バーと同じ太さ・色 */
+  /* 章の中の現在位置バー。進捗バーと同じ太さ・色 */
   .goal-bar-row { margin-top: 0.375rem; display: flex; align-items: center; gap: 0.5rem; }
   .goal-bar-row .bar { flex: 1; }
   .goal-bar-pct { white-space: nowrap; font-size: 0.875rem; font-weight: 700; color: var(--accent); }
@@ -402,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v23";
+var CACHE_NAME = "eiken5-cache-v24";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1307,16 +1307,19 @@ function adjustGoalAlign() {
 }
 window.addEventListener("resize", adjustGoalAlign);
 
-// 全体1058文の中の現在位置を、進捗バーと同じ見た目で出す。
+// その章の中の現在位置を、進捗バーと同じ見た目で出す。
 function overallBar(s) {
-  var pct = Math.round((s.order / TOTAL_SENTENCES) * 100);
+  var meta = chapterMeta(s.chapter);
+  var total = meta ? meta.units.length : TOTAL_SENTENCES;
+  var pos = meta ? s.order - meta.first + 1 : s.order;
+  var pct = Math.round((pos / total) * 100);
   return h("div", { "class": "goal-bar-row" }, [
     h("div", { "class": "bar", role: "progressbar",
-      "aria-valuenow": String(s.order), "aria-valuemax": String(TOTAL_SENTENCES),
-      "aria-label": "全体" + TOTAL_SENTENCES + "文のうち" + s.order + "文目" }, [
-      h("div", { "class": "known", style: "width:" + (s.order / TOTAL_SENTENCES) * 100 + "%" })
+      "aria-valuenow": String(pos), "aria-valuemax": String(total),
+      "aria-label": s.chapter + "の" + total + "文のうち" + pos + "文目" }, [
+      h("div", { "class": "known", style: "width:" + (pos / total) * 100 + "%" })
     ]),
-    h("span", { "class": "goal-bar-pct", text: s.order + "/" + TOTAL_SENTENCES + "文（" + pct + "%）" })
+    h("span", { "class": "goal-bar-pct", text: pos + "/" + total + "文（" + pct + "%）" })
   ]);
 }
 
