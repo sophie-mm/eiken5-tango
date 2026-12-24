@@ -129,6 +129,10 @@
   /* 今日の目標の文は、1行なら真ん中、2行になるときは左寄せ */
   .goal-title { display: block; margin-top: 0.125rem; font-weight: 700; line-height: 1.375; text-align: center; }
   .goal-title.multiline { text-align: left; }
+  /* 全体（1058文）の中の現在位置バー。進捗バーと同じ太さ・色 */
+  .goal-bar-row { margin-top: 0.375rem; display: flex; align-items: center; gap: 0.5rem; }
+  .goal-bar-row .bar { flex: 1; }
+  .goal-bar-pct { white-space: nowrap; font-size: 0.875rem; font-weight: 700; color: var(--accent); }
   /* カード画面の上のボタン列。「一覧へ戻る」「前のカードへ」
      「次のカードへ」がスマホでも1列に並ぶよう、3つとも同じ幅で
      文字は折り返さない。 */
@@ -398,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v21";
+var CACHE_NAME = "eiken5-cache-v22";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1319,6 +1323,19 @@ function adjustGoalAlign() {
 }
 window.addEventListener("resize", adjustGoalAlign);
 
+// 全体1058文の中の現在位置を、進捗バーと同じ見た目で出す。
+function overallBar(s) {
+  var pct = Math.round((s.order / TOTAL_SENTENCES) * 100);
+  return h("div", { "class": "goal-bar-row" }, [
+    h("div", { "class": "bar", role: "progressbar",
+      "aria-valuenow": String(s.order), "aria-valuemax": String(TOTAL_SENTENCES),
+      "aria-label": "全体" + TOTAL_SENTENCES + "文のうち" + s.order + "文目" }, [
+      h("div", { "class": "known", style: "width:" + (s.order / TOTAL_SENTENCES) * 100 + "%" })
+    ]),
+    h("span", { "class": "goal-bar-pct", text: s.order + "/" + TOTAL_SENTENCES + "文（" + pct + "%）" })
+  ]);
+}
+
 function renderStudy() {
   var s = currentSentence();
   var totalSteps = s.units.length + 1;
@@ -1348,9 +1365,10 @@ function renderStudy() {
   }
 
   var wrap = h("div", { "class": "study-wrap", style: "padding-top:0.5rem" }, [
-    h("p", { "class": "goal-banner" }, [
+    h("div", { "class": "goal-banner" }, [
       h("span", { "class": "kicker", style: "display:block;line-height:1.25",
         text: "今日の目標・" + s.chapter + " ステップ" + s.step + "（" + s.order + "文目）" }),
+      overallBar(s),
       h("span", { "class": "goal-title", text: s.goalTitle }),
       s.newElement ? h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem;line-height:1.375",
         text: "新しく増えるもの：" + s.newElement }) : null
@@ -1919,9 +1937,10 @@ function drawTest() {
   var complete = testState.placed.every(function (p) { return p !== null; });
 
   var wrap = h("div", { "class": "test-wrap" }, [
-    h("p", { "class": "goal-banner" }, [
+    h("div", { "class": "goal-banner" }, [
       h("span", { "class": "kicker", style: "display:block;line-height:1.25",
         text: "テスト・" + s.chapter + " ステップ" + s.step + "（" + s.order + "文目）" }),
+      overallBar(s),
       h("span", { "class": "goal-title", text: s.goalTitle })
     ]),
     h("nav", { "class": "study-nav", "aria-label": "テストの移動" }, [
