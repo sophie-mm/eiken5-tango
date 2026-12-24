@@ -402,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v26";
+var CACHE_NAME = "eiken5-cache-v27";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -980,23 +980,7 @@ function progressBar(known, studying, total, tall) {
     seg("studying", studying),
     seg("untouched", untouched)
   ]);
-  function legend(color, label, n) {
-    return h("span", { "class": "lg" }, [
-      h("span", { "class": "dot", style: "background:" + color, "aria-hidden": "true" }),
-      label + " ",
-      h("b", { text: n + "個" }),
-      "（" + pctNum(n) + "%）"
-    ]);
-  }
-  return h("span", { style: "display:block" }, [
-    bar,
-    h("span", { "class": "bar-legend" }, [
-      legend("var(--accent)", "覚えた", known),
-      legend("var(--apricot)", "勉強中", studying),
-      legend("#e3d9c8", "未着手", untouched),
-      h("span", { "class": "lg dim", text: "全部で" + total + "個" })
-    ])
-  ]);
+  return h("span", { style: "display:block" }, [bar]);
 }
 
 function render() {
