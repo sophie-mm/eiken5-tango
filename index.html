@@ -40,8 +40,6 @@
     --pink-soft: #fde7ee;
     --mint: #2e8b6e;
     --mint-soft: #dff3e8;
-    /* テストの頭文字の薄い赤 */
-    --first-letter: #e58aa5;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -59,7 +57,6 @@
       --pink-soft: #fde7ee;
       --mint: #2e8b6e;
       --mint-soft: #dff3e8;
-      --first-letter: #e58aa5;
     }
   }
   * { box-sizing: border-box; }
@@ -311,10 +308,8 @@
     border: 2px solid var(--accent); background: var(--surface); font-size: 1.125rem; font-weight: 700;
   }
   /* テスト（グリッド吸着）：答えのBOXは隙間ゼロで接触して並び、
-     単語カードは下にばらばらに並ぶ。頭文字は、はまる前は薄い赤、
-     はまったら単語全体がこのアプリの文字色になる。記号はBOXに
-     せず、単語のBOXにくっつけて表示する。 */
-  .first-letter { color: var(--first-letter); }
+     単語カードは下にばらばらに並ぶ。単語は全部黒で表示する。
+     記号はBOXにせず、単語のBOXにくっつけて表示する。 */
   .test-wrap { padding-top: 0.5rem; }
   .test-how { margin: 0.75rem 0 0; text-align: center; font-size: 0.875rem; font-weight: 700; }
   .test-card { margin-top: 0.5rem; border-radius: 2rem; background: var(--surface); padding: 1.25rem; box-shadow: 0 1px 3px rgba(62,56,47,0.08); }
@@ -328,12 +323,7 @@
     position: relative; display: grid; place-items: center; height: 46px;
     border: 2px dashed var(--apricot); background: var(--surface);
   }
-  .test-box.filled, .test-box.selected { border-style: solid; border-color: var(--accent); background: var(--pink-soft); }
-  .test-box input {
-    height: 100%; width: 100%; min-height: 0; padding: 0; border: none; background: transparent;
-    text-align: center; font: inherit; font-size: 1.25rem; font-weight: 700; outline: none;
-    color: var(--first-letter); caret-color: var(--first-letter);
-  }
+  .test-box.filled { border-style: solid; border-color: var(--accent); background: var(--pink-soft); }
   .test-filled-btn {
     height: 100%; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center;
     padding: 0 0.25rem; font-size: 1.25rem; font-weight: 700; line-height: 1;
@@ -362,7 +352,6 @@
     padding: 0.5rem 0.875rem; font-size: 1.25rem; font-weight: 700; line-height: 1.25;
     box-shadow: 0 10px 25px rgba(74,52,40,0.25);
   }
-  .test-flying.letter { display: grid; place-items: center; border: none; background: var(--pink-soft); color: var(--first-letter); }
   /* BOXの上の行に覆われていない上辺の描き直し */
   .test-top-seg { position: absolute; top: 0; height: 0; z-index: 3; pointer-events: none; }
   @keyframes test-shake-x {
@@ -1796,10 +1785,8 @@ function renderTable(key) {
 
 // テストはグリッド吸着。その文の単語カードが下にばらばらに並び、
 // 上に答えのBOXが隙間ゼロで接触して並ぶ。カードをつかんだ瞬間に
-// 正解のBOXへ飛んで入り、空のBOXをタップして頭文字を打つと、
-// そのカードが飛んできて吸着する。間違った頭文字なら、近づいて
-// 弾かれる。頭文字は、はまる前は薄い赤、はまったら単語全体が
-// このアプリの文字色になる。記号はBOXにせず、単語のBOXに
+// 正解のBOXへ飛んで入る。単語は全部黒で表示する。
+// 記号はBOXにせず、単語のBOXに
 // くっつけて表示する。音は発音だけ：吸着したらその単語、
 // 完成したら全文、発音マークを押したらいつでも正解の全文。
 // テストの記録は学習の記録とは別に端末の中に残る。
@@ -1840,20 +1827,10 @@ function parseTestSentence(s) {
 function normTestWord(word) {
   return word.toLowerCase().replace(/[^a-z0-9']/g, "");
 }
-// 頭文字として打つ文字。$102 なら 1、6:00 なら 6。
-function testKeyLetter(word) {
-  var m = word.match(/[A-Za-z0-9]/);
-  return m ? m[0].toLowerCase() : "";
-}
-// カードの表示。頭文字だけ薄い赤、残りはこのアプリの文字色。
-function testCardWord(word, plain) {
+// カードの表示。単語は全部黒（このアプリの文字色）。
+function testCardWord(word) {
   var span = h("span");
-  if (plain) { span.textContent = word; return span; }
-  var m = word.match(/^([^A-Za-z0-9]*)([A-Za-z0-9])(.*)$/);
-  if (!m) { span.textContent = word; return span; }
-  if (m[1]) span.appendChild(document.createTextNode(m[1]));
-  span.appendChild(h("span", { "class": "first-letter", text: m[2] }));
-  if (m[3]) span.appendChild(document.createTextNode(m[3]));
+  span.textContent = word;
   return span;
 }
 function shuffledTestIds(count, words) {
@@ -1888,7 +1865,7 @@ function startTest(sentenceId) {
     sentenceId: s.id, tokens: tokens, words: words,
     trayOrder: shuffledTestIds(words.length, words),
     placed: words.map(function () { return null; }),
-    selectedBox: null, flying: null, queued: [], mistakes: 0,
+    flying: null, queued: [], mistakes: 0,
     shakingBox: null, snappedBox: null, busy: false,
     pendingFocus: null, animatedKey: 0
   };
@@ -1927,7 +1904,7 @@ function drawTest() {
       h("button", { type: "button", "class": "study-nav-btn", text: "リセット",
         onclick: function () { resetTest(); } })
     ]),
-    h("p", { "class": "test-how", text: "遊び方：①カードをつかむか②頭文字を打とう！" })
+    h("p", { "class": "test-how", text: "遊び方：カードをつかもう！" })
   ]);
 
   var card = h("section", { "class": "test-card",
@@ -1941,19 +1918,15 @@ function drawTest() {
   testState.tokens.forEach(function (token, i) {
     var cardId = testState.placed[i];
     var filled = cardId !== null && cardId !== undefined;
-    var selected = testState.selectedBox === i && !filled;
     var width = Math.max(44, Math.min(150, token.word.length * 12.5 + 20));
     var box = h("div", {
-      "class": "test-box" + (filled ? " filled" : selected ? " selected" : "") +
+      "class": "test-box" + (filled ? " filled" : "") +
         (testState.shakingBox === i ? " test-shake" : ""),
       role: "group", "aria-label": (i + 1) + "番目のボックス",
       style: "width:" + width + "px"
     });
-    box.dataset.state = filled ? "filled" : selected ? "selected" : "empty";
+    box.dataset.state = filled ? "filled" : "empty";
     box.dataset.boxIndex = String(i);
-    box.addEventListener("pointerdown", function () {
-      if (!filled && !testState.busy) selectTestBox(i);
-    });
     if (filled) {
       var filledBtn = h("button", { type: "button",
         "class": "test-filled-btn" +
@@ -1961,25 +1934,8 @@ function drawTest() {
           (testState.snappedBox === i ? " test-pop" : ""),
         "aria-label": "単語カード " + token.word + "。タップで下に戻る",
         onclick: function () { returnTestCard(i); }
-      }, [testCardWord(token.word, true)]);
+      }, [testCardWord(token.word)]);
       box.appendChild(filledBtn);
-    } else {
-      var input = h("input", { type: "text",
-        "aria-label": (i + 1) + "番目のボックス。頭文字を入力",
-        autocomplete: "off", autocapitalize: "none", autocorrect: "off",
-        spellcheck: "false", maxlength: "2" });
-      input.dataset.boxInput = String(i);
-      input.addEventListener("focus", function () {
-        if (!testState.busy) selectTestBox(i);
-      });
-      input.addEventListener("change", function () {});
-      input.addEventListener("input", function () {
-        var v = input.value;
-        input.value = "";
-        var ch = v.replace(/[^a-zA-Z0-9]/g, "").charAt(0);
-        if (ch) handleTestTypedLetter(i, ch.toLowerCase());
-      });
-      box.appendChild(input);
     }
     boxes.appendChild(h("span", { "class": "test-token" }, [
       token.prefix
@@ -2000,7 +1956,7 @@ function drawTest() {
       var btn = h("button", { type: "button",
         "class": "test-tray-card" + (ghosted ? " ghost" : ""),
         "aria-label": "単語カード " + word + "。つかむとボックスへ入る"
-      }, [testCardWord(word, false)]);
+      }, [testCardWord(word)]);
       btn.dataset.cardId = String(cardId);
       btn.addEventListener("pointerdown", function (e) {
         e.preventDefault();
@@ -2028,11 +1984,11 @@ function drawTest() {
   if (testState.flying) {
     var f = testState.flying;
     var fly = h("div", {
-      "class": "test-flying" + (f.kind === "letter" ? " letter" : ""),
+      "class": "test-flying",
       "aria-hidden": "true",
       style: "left:" + f.from.left + "px;top:" + f.from.top + "px;width:" +
         f.from.width + "px;height:" + f.from.height + "px"
-    }, [f.kind === "letter" ? document.createTextNode(f.word) : testCardWord(f.word, false)]);
+    }, [testCardWord(f.word)]);
     wrap.appendChild(fly);
   }
 
@@ -2040,14 +1996,6 @@ function drawTest() {
   app.appendChild(wrap);
   layoutTestBoxBand();
   if (testState.flying) startTestFlight();
-  if (testState.pendingFocus !== null) {
-    var focusIndex = testState.pendingFocus;
-    testState.pendingFocus = null;
-    window.setTimeout(function () {
-      var input = app.querySelector('[data-box-input="' + focusIndex + '"]');
-      if (input) input.focus({ preventScroll: true });
-    }, 0);
-  }
 }
 
 // BOX同士は隙間ゼロで接触させる。隣と接している辺の線は1本だけに
@@ -2126,42 +2074,9 @@ window.addEventListener("resize", function () {
   if (view.name === "test") layoutTestBoxBand();
 });
 
-function selectTestBox(i) {
-  if (testState.busy || testState.placed[i] !== null) return;
-  testState.selectedBox = i;
-  // 描き直すと入力欄のフォーカスが外れるので、見た目だけ変える。
-  Array.prototype.slice.call(app.querySelectorAll(".test-box")).forEach(function (box) {
-    var bi = Number(box.dataset.boxIndex);
-    var filled = testState.placed[bi] !== null;
-    var selected = testState.selectedBox === bi && !filled;
-    box.classList.toggle("selected", selected);
-    box.dataset.state = filled ? "filled" : selected ? "selected" : "empty";
-  });
-  layoutTestBoxBand();
-}
 function testRectOf(el) {
   var r = el.getBoundingClientRect();
   return { left: r.left, top: r.top, width: r.width, height: r.height };
-}
-function shakeTestBox(boxIndex) {
-  testState.shakingBox = boxIndex;
-  var box = app.querySelector('[data-box-index="' + boxIndex + '"]');
-  if (box) box.classList.add("test-shake");
-  window.setTimeout(function () {
-    testState.shakingBox = null;
-    var b = app.querySelector('[data-box-index="' + boxIndex + '"]');
-    if (b) b.classList.remove("test-shake");
-  }, 520);
-}
-function nextEmptyTestBox(from) {
-  var k;
-  for (k = from + 1; k < testState.placed.length; k++) {
-    if (testState.placed[k] === null) return k;
-  }
-  for (k = 0; k < from; k++) {
-    if (testState.placed[k] === null) return k;
-  }
-  return null;
 }
 function processTestQueue() {
   if (testState.busy) return;
@@ -2175,10 +2090,10 @@ function processTestQueue() {
         boxIndex = i;
       }
     });
-    if (boxIndex >= 0) { startTestPlace(cardId, boxIndex, false); return; }
+    if (boxIndex >= 0) { startTestPlace(cardId, boxIndex); return; }
   }
 }
-function finishTestPlace(cardId, boxIndex, viaTyping) {
+function finishTestPlace(cardId, boxIndex) {
   var s = testSentence();
   // 文の順番どおり（左から順）に押せていないときは、誤りとして数える。
   var placedBefore = testState.placed.filter(function (p) { return p !== null; }).length;
@@ -2189,7 +2104,6 @@ function finishTestPlace(cardId, boxIndex, viaTyping) {
   testState.snappedBox = boxIndex;
   window.setTimeout(function () { testState.snappedBox = null; }, 450);
   if (testState.placed.every(function (p) { return p !== null; })) {
-    testState.selectedBox = null;
     if (!progress.test) progress.test = {};
     progress.test[s.id] = true;
     // 順番の間違いも誤操作もなく完成したら、この文を「覚えた」にする。
@@ -2209,61 +2123,26 @@ function finishTestPlace(cardId, boxIndex, viaTyping) {
     }
   } else {
     speak(testState.words[boxIndex] || "");
-    var following = nextEmptyTestBox(boxIndex);
-    testState.selectedBox = following;
-    if (viaTyping && following !== null) testState.pendingFocus = following;
   }
   drawTest();
   processTestQueue();
 }
-function startTestPlace(cardId, boxIndex, viaTyping) {
+function startTestPlace(cardId, boxIndex) {
   var src = app.querySelector('[data-card-id="' + cardId + '"]');
   var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
-  if (!src || !target) { finishTestPlace(cardId, boxIndex, viaTyping); return; }
+  if (!src || !target) { finishTestPlace(cardId, boxIndex); return; }
   testState.busy = true;
   testFlyKey += 1;
   testState.flying = {
     key: testFlyKey, kind: "place", word: testState.words[boxIndex] || "",
-    cardId: cardId, boxIndex: boxIndex, viaTyping: viaTyping,
+    cardId: cardId, boxIndex: boxIndex,
     from: testRectOf(src), to: testRectOf(target)
   };
   drawTest();
-}
-function startTestRepelCard(cardId, boxIndex) {
-  testState.mistakes += 1;
-  var src = app.querySelector('[data-card-id="' + cardId + '"]');
-  var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
-  if (!src || !target) return;
-  testState.busy = true;
-  testFlyKey += 1;
-  testState.flying = {
-    key: testFlyKey, kind: "repel", word: testState.words[cardId] || "",
-    cardId: cardId, boxIndex: boxIndex, viaTyping: true,
-    from: testRectOf(src), to: testRectOf(target)
-  };
-  drawTest();
-}
-function startTestRepelLetter(letter, boxIndex) {
-  testState.mistakes += 1;
-  var target = app.querySelector('[data-box-index="' + boxIndex + '"]');
-  if (!target) return;
-  testState.busy = true;
-  testFlyKey += 1;
-  var to = testRectOf(target);
-  testState.flying = {
-    key: testFlyKey, kind: "letter", word: letter,
-    cardId: null, boxIndex: boxIndex, viaTyping: true,
-    from: { left: to.left + to.width / 2 - 20, top: to.top + to.height / 2 - 20,
-            width: 40, height: 40 },
-    to: to
-  };
-  drawTest();
-  shakeTestBox(boxIndex);
 }
 
 // 飛んでいるカードの動き。吸着は、最初はゆっくり引かれて、最後に
-// ぐっとBOXへ吸い込まれる。弾かれるカードは、BOXの手前まで
-// 近づいてから跳ね返ってトレイへ戻る。
+// ぐっとBOXへ吸い込まれる。
 function startTestFlight() {
   var flying = testState.flying;
   if (!flying || testState.animatedKey === flying.key) return;
@@ -2274,7 +2153,6 @@ function startTestFlight() {
   var dur = reduced ? 0.35 : 1;
   var from = flying.from, to = flying.to;
   var anim;
-  var shakeTimer;
   if (flying.kind === "place") {
     var dx = to.left + to.width / 2 - (from.left + from.width / 2);
     var dy = to.top + to.height / 2 - (from.top + from.height / 2);
@@ -2292,37 +2170,16 @@ function startTestFlight() {
       { transform: "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy +
           ") rotate(0deg)" }
     ], { duration: 540 * dur, easing: "linear", fill: "forwards" });
-  } else if (flying.kind === "repel") {
-    var stopCx = to.left + to.width / 2;
-    var stopCy = to.top + to.height + 26;
-    var rdx = stopCx - (from.left + from.width / 2);
-    var rdy = stopCy - (from.top + from.height / 2);
-    shakeTimer = window.setTimeout(function () { shakeTestBox(flying.boxIndex); }, 420 * dur);
-    anim = el.animate([
-      { transform: "translate(0,0) rotate(0deg)", offset: 0 },
-      { transform: "translate(" + rdx + "px," + rdy + "px) rotate(1deg) scale(1.03)", offset: 0.43 },
-      { transform: "translate(" + rdx + "px," + (rdy + 28) + "px) rotate(-3deg) scale(1.01)", offset: 0.61 },
-      { transform: "translate(" + (rdx - 8) + "px," + (rdy + 32) + "px) rotate(2deg)", offset: 0.73 },
-      { transform: "translate(0,0) rotate(0deg) scale(1)", offset: 1 }
-    ], { duration: 980 * dur, easing: "cubic-bezier(.34,1.2,.64,1)", fill: "forwards" });
-  } else {
-    anim = el.animate([
-      { transform: "translate(0,0) scale(.6) rotate(0deg)", opacity: 0 },
-      { transform: "translate(0,0) scale(1.05) rotate(-2deg)", opacity: 1, offset: 0.3 },
-      { transform: "translate(6px,42px) scale(1) rotate(8deg)", opacity: 1, offset: 0.62 },
-      { transform: "translate(14px,74px) scale(.75) rotate(14deg)", opacity: 0 }
-    ], { duration: 600 * dur, easing: "cubic-bezier(.34,1.2,.64,1)", fill: "forwards" });
   }
   var done = false;
   function finish() {
     if (done) return;
     done = true;
     if (flying.kind === "place" && flying.cardId !== null) {
-      finishTestPlace(flying.cardId, flying.boxIndex, flying.viaTyping);
+      finishTestPlace(flying.cardId, flying.boxIndex);
     } else {
       testState.busy = false;
       testState.flying = null;
-      testState.pendingFocus = flying.boxIndex;
       drawTest();
       processTestQueue();
     }
@@ -2330,7 +2187,6 @@ function startTestFlight() {
   anim.onfinish = finish;
   anim.oncancel = finish;
   window.setTimeout(finish, 1400);
-  if (shakeTimer !== undefined && reduced) { /* 揺れのタイマーはそのまま */ }
 }
 
 function grabTestCard(cardId) {
@@ -2352,52 +2208,12 @@ function grabTestCard(cardId) {
       boxIndex = i;
     }
   });
-  if (boxIndex >= 0) startTestPlace(cardId, boxIndex, false);
+  if (boxIndex >= 0) startTestPlace(cardId, boxIndex);
 }
-function handleTestTypedLetter(boxIndex, ch) {
-  if (testState.busy || testState.placed[boxIndex] !== null) return;
-  var expected = testState.words[boxIndex] || "";
-  var inTray = testInTray();
-  if (ch === testKeyLetter(expected)) {
-    var cardId = null;
-    inTray.forEach(function (id) {
-      if (cardId === null &&
-          normTestWord(testState.words[id] || "") === normTestWord(expected)) {
-        cardId = id;
-      }
-    });
-    if (cardId !== null) { startTestPlace(cardId, boxIndex, true); return; }
-  }
-  var wrongCard = null;
-  inTray.forEach(function (id) {
-    if (wrongCard === null && testKeyLetter(testState.words[id] || "") === ch) {
-      wrongCard = id;
-    }
-  });
-  if (wrongCard !== null) startTestRepelCard(wrongCard, boxIndex);
-  else startTestRepelLetter(ch, boxIndex);
-}
-// 入力欄にフォーカスがなくても、キーボードの頭文字を受け取る。
-document.addEventListener("keydown", function (e) {
-  if (view.name !== "test" || !testState || testState.busy ||
-      e.metaKey || e.ctrlKey || e.altKey) return;
-  var tag = document.activeElement && document.activeElement.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA") return;
-  if (!/^[a-zA-Z0-9]$/.test(e.key)) return;
-  var idx = testState.selectedBox;
-  if (idx === null || testState.placed[idx] !== null) {
-    idx = testState.placed.indexOf(null);
-  }
-  if (idx >= 0) {
-    selectTestBox(idx);
-    handleTestTypedLetter(idx, e.key.toLowerCase());
-  }
-});
 function returnTestCard(boxIndex) {
   if (testState.busy) return;
   testState.mistakes += 1;
   testState.placed[boxIndex] = null;
-  testState.selectedBox = boxIndex;
   drawTest();
 }
 function resetTest() {
@@ -2406,7 +2222,6 @@ function resetTest() {
   testState.mistakes = 0;
   testState.queued = [];
   testState.trayOrder = shuffledTestIds(testState.words.length, testState.words);
-  testState.selectedBox = null;
   drawTest();
 }
 
