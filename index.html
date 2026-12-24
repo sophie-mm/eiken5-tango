@@ -402,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v25";
+var CACHE_NAME = "eiken5-cache-v26";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1307,16 +1307,17 @@ function adjustGoalAlign() {
 }
 window.addEventListener("resize", adjustGoalAlign);
 
-// その章の中の現在位置を、進捗バーと同じ見た目で出す。
+// そのステップ（目標ボックスでやる文のまとまり）の中の現在位置を、
+// 進捗バーと同じ見た目で出す。
 function overallBar(s) {
-  var meta = chapterMeta(s.chapter);
-  var total = meta ? meta.units.length : TOTAL_SENTENCES;
-  var pos = meta ? s.order - meta.first + 1 : s.order;
+  var sameStep = SENTENCES.filter(function (x) { return x.step === s.step; });
+  var total = sameStep.length || 1;
+  var pos = sameStep.indexOf(s) + 1 || 1;
   var pct = Math.round((pos / total) * 100);
   return h("div", { "class": "goal-bar-row" }, [
     h("div", { "class": "bar", role: "progressbar",
       "aria-valuenow": String(pos), "aria-valuemax": String(total),
-      "aria-label": s.chapter + "の" + total + "文のうち" + pos + "文目" }, [
+      "aria-label": "ステップ" + s.step + "の" + total + "文のうち" + pos + "文目" }, [
       h("div", { "class": "known", style: "width:" + (pos / total) * 100 + "%" })
     ]),
     h("span", { "class": "goal-bar-pct", text: pos + "/" + total + "文（" + pct + "%）" })
