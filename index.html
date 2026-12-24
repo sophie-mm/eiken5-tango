@@ -294,6 +294,21 @@
   .guide-next-btn { border-radius: 999px; background: var(--mint); color: #fff; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 700; }
 
   /* 文一覧の各文の「学習」と「テスト」 */
+
+  /* ステップの中の文 ①②③…。押すとその文の学習へ飛ぶ。
+     合格済みはミント、覚えたはピンク、勉強中はあんず色。 */
+  .step-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
+  .step-nav-label { font-size: 0.8125rem; color: var(--dim); font-weight: 700; }
+  .step-nav-btn {
+    width: 2.5rem; height: 2.5rem; min-height: 2.5rem; border-radius: 999px;
+    border: 2px solid var(--border); background: var(--surface);
+    font-size: 1.375rem; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .step-nav-btn.studying { background: var(--apricot-soft); border-color: var(--apricot); color: var(--apricot-text); }
+  .step-nav-btn.known { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .step-nav-btn.passed { background: var(--mint); border-color: var(--mint); color: #fff; }
+  .step-nav-btn.current { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); font-weight: 700; }
+  .goal-banner .step-nav { justify-content: center; }
   .sentence-actions { margin-top: 0.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .learn-btn {
     min-width: 0; white-space: nowrap; border-radius: 999px; padding: 0.625rem 0.5rem;
@@ -402,7 +417,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v27";
+var CACHE_NAME = "eiken5-cache-v28";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1051,6 +1066,30 @@ function renderHome() {
   app.appendChild(wrap);
 }
 
+// ステップの中の文を①②③…で並べ、押すとその文の学習へ飛ぶ。
+var CIRCLED = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮","⑯","⑰","⑱","⑲","⑳"];
+function stepSentenceNav(s, currentId) {
+  var sameStep = SENTENCES.filter(function (x) { return x.step === s.step && x.chapter === s.chapter; });
+  if (sameStep.length === 0) sameStep = [s];
+  var row = h("span", { "class": "step-nav", role: "group",
+    "aria-label": "ステップ" + s.step + "の文" }, [
+    h("span", { "class": "step-nav-label", text: "このステップの文" })
+  ]);
+  sameStep.forEach(function (x, i) {
+    var cls = "step-nav-btn";
+    var state = "";
+    if (sentenceTestDone(x)) { cls += " passed"; state = "、合格済み"; }
+    else if (sentenceDone(x)) { cls += " known"; state = "、覚えた"; }
+    else if (sentenceCounts(x).known > 0 || sentenceCounts(x).studying > 0) { cls += " studying"; state = "、勉強中"; }
+    if (x.id === currentId) { cls += " current"; state += "、今の文"; }
+    row.appendChild(h("button", { type: "button", "class": cls,
+      text: CIRCLED[i] || String(i + 1),
+      "aria-label": "ステップ" + x.step + "の" + (i + 1) + "文目「" + x.goalTitle + "」へ飛ぶ" + state,
+      onclick: (function (id) { return function () { startStudy(id); }; })(x.id) }));
+  });
+  return row;
+}
+
 function renderChapter(key) {
   if (loadedChapterKey !== key) { openChapter(key); return; }
   var title = chapterTitle(key);
@@ -1109,6 +1148,7 @@ function renderChapter(key) {
           ]),
           h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem",
             text: "ステップ" + s.step + "・新しく増えるもの：" + s.newElement }),
+          stepSentenceNav(s, s.id),
           h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem",
             text: "単語" + wordCount + "、塊" + chunkCount + "、記号" + symbolCount })
         ])
@@ -1341,6 +1381,7 @@ function renderStudy() {
       h("span", { "class": "kicker", style: "display:block;line-height:1.25",
         text: "今日の目標・" + s.chapter + " ステップ" + s.step + "（" + s.order + "文目）" }),
       overallBar(s),
+      stepSentenceNav(s, s.id),
       h("span", { "class": "goal-title", text: s.goalTitle }),
       s.newElement ? h("span", { "class": "small dim", style: "display:block;margin-top:0.125rem;line-height:1.375",
         text: "新しく増えるもの：" + s.newElement }) : null
