@@ -398,7 +398,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v20";
+var CACHE_NAME = "eiken5-cache-v21";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -669,6 +669,25 @@ var PRAISE = ["いい調子だよ🐾", "その調子、その調子🐾", "覚�
 var STORAGE_KEY = "eiken5-tango-progress-v1";
 
 var progress = loadProgress();
+// テスト合格済みの文は、前に合格した分も含めて全部「覚えた」にする。
+applyTestPassedAsKnown();
+function applyTestPassedAsKnown() {
+  if (!progress.test) return;
+  var changed = false;
+  CHAPTER_META.forEach(function (meta) {
+    meta.units.forEach(function (unitTotal, i) {
+      var id = sentenceIdOf(meta.first + i);
+      if (!progress.test[id]) return;
+      if (!progress.done[id]) { progress.done[id] = true; changed = true; }
+      var refs = REF_EXCEPTIONS[id];
+      for (var j = 0; j < unitTotal; j++) {
+        var ref = id + "-U" + (refs ? refs[j] : j + 1);
+        if (progress.units[ref] !== "known") { progress.units[ref] = "known"; changed = true; }
+      }
+    });
+  });
+  if (changed) saveProgress();
+}
 function loadProgress() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
