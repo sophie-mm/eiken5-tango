@@ -402,7 +402,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v22";
+var CACHE_NAME = "eiken5-cache-v23";
 var DATA_VERSION = "16";
 
 function chapterMeta(key) {
@@ -1073,7 +1073,6 @@ function renderChapter(key) {
   var items = chapterSentences(key);
   var counts = unitCounts(items);
   var doneCount = items.filter(sentenceDone).length;
-  var next = items.find(function (s) { return !sentenceDone(s); }) || items[0];
 
   var wrap = h("div", { "class": "pt-4" }, [
     scrollTopButton(),
@@ -1105,21 +1104,6 @@ function renderChapter(key) {
       : null
   ]);
   wrap.appendChild(progressCard);
-
-  if (next) {
-    wrap.appendChild(h("section", { "class": "goal-card", "aria-label": "つぎの目標" }, [
-      h("p", { "class": "kicker", text: doneCount === items.length ? "もう一度やってみよう" : "つぎはこれ！" }),
-      h("h2", { style: "margin-top:0.25rem;font-size:1.25rem;line-height:1.4", text: next.goalTitle }),
-      h("p", { "class": "small dim mt-1", text: "ステップ" + next.step + "、新しく増えるもの：" + next.newElement }),
-      h("div", { "class": "next-goal-row" }, [
-        h("button", { type: "button", "class": "primary-btn", text: "最初の単語からはじめよう！",
-          onclick: function () { startStudy(next.id); } }),
-        h("button", { type: "button", "class": "next-test-btn", text: "テスト",
-          "aria-label": next.goalTitle + "のテストをする",
-          onclick: function () { startTest(next.id); } })
-      ])
-    ]));
-  }
 
   var list = h("div", { "class": "stack-sm" });
   items.forEach(function (s) {
