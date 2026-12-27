@@ -404,7 +404,7 @@ var GUIDE_EXAMPLES = {"This is a book.":["M016","これは本です。","第1章
 var TOTAL_SENTENCES = 1058;
 var SENTENCES = [];
 var loadedChapterKey = null;
-var CACHE_NAME = "eiken5-cache-v38";
+var CACHE_NAME = "eiken5-cache-v41";
 var DATA_VERSION = "38";
 
 function chapterMeta(key) {
@@ -436,7 +436,7 @@ function showLoadingSoon() {
       ])
     ]);
     document.body.appendChild(loadOverlay);
-  }, 250);
+  }, 800);
 }
 function hideLoading() {
   if (loadTimer !== null) { window.clearTimeout(loadTimer); loadTimer = null; }
