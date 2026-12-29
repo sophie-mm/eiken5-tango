@@ -2325,8 +2325,28 @@ app.addEventListener("click", function (e) {
 render();
 
 if ("serviceWorker" in navigator) {
+  // 古い版のまま止まらないよう、sw.js はHTTPキャッシュを使わずに
+  // 確認し、開いたときと画面に戻ったときに更新を確かめる。
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController) return;
+    try {
+      if (sessionStorage.getItem("eiken5-sw-reloaded")) return;
+      sessionStorage.setItem("eiken5-sw-reloaded", "1");
+    } catch (e) { return; }
+    window.location.reload();
+  });
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () { /* オフライン用。失敗しても使える */ });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then(function (reg) {
+        reg.update().catch(function () {});
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(function () {});
+          }
+        });
+      })
+      .catch(function () { /* オフライン用。失敗しても使える */ });
   });
 }
 </script>

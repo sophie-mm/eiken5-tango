@@ -4,7 +4,7 @@
    最初に全部は読み込まない（しょぼいスマホでも初回が軽いように）。 */
 "use strict";
 
-var CACHE = "eiken5-cache-v44";
+var CACHE = "eiken5-cache-v45";
 var PRECACHE = [
   "./",
   "./index.html",
@@ -16,7 +16,11 @@ var PRECACHE = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(PRECACHE);
+      // 1つでも取れないと新しい版が有効にならず古い版のままになるので、
+      // 個別に取り、失敗しても更新自体は止めない。
+      return Promise.all(PRECACHE.map(function (url) {
+        return cache.add(url).catch(function () {});
+      }));
     }).then(function () {
       return self.skipWaiting();
     })
