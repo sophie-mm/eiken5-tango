@@ -794,6 +794,8 @@ var audioIndexPromise = null;
 var audioCtx = null;
 var audioBuffers = {};
 var audioBufferOrder = [];
+var audioBufferPromises = {};
+var audioDecodeChain = Promise.resolve();
 var currentSource = null;
 var speakSeq = 0;
 function loadAudioIndex() {
@@ -834,22 +836,45 @@ function speakFallback(text, done) {
   }
   window.speechSynthesis.speak(u);
 }
-function loadAudioBuffer(file) {
+function loadAudioBuffer(file, seq) {
   if (audioBuffers[file]) return Promise.resolve(audioBuffers[file]);
-  return fetch(file).then(function (res) {
-    if (!res.ok) throw new Error("audio load failed");
-    return res.arrayBuffer();
-  }).then(function (buf) {
-    return audioCtx.decodeAudioData(buf);
-  }).then(function (decoded) {
-    audioBuffers[file] = decoded;
-    audioBufferOrder.push(file);
-    // 弱いスマホでも重くならないよう、覚えておくのは最近の2ファイルまで。
-    while (audioBufferOrder.length > 2) {
-      delete audioBuffers[audioBufferOrder.shift()];
-    }
-    return decoded;
+  // 同じファイルの読み込み・展開が重ならないようにする。音声ファイルは
+  // 1つで約5分ぶんあり、展開すると大きなメモリを使う。テストで
+  // カードを続けて押すと展開が何重にも走って、弱いスマホでは
+  // 固まったり落ちたりするので、展開は1つずつ順番に行い、
+  // すでに次の再生に移っていたら展開自体をやめる。
+  if (audioBufferPromises[file]) {
+    // 同じファイルを待っている新しい再生があれば、そちらを優先する。
+    audioBufferPromises[file].seq = seq;
+    return audioBufferPromises[file].task;
+  }
+  var holder = { seq: seq, task: null };
+  var task = audioDecodeChain.then(function () {
+    if (audioBuffers[file]) return audioBuffers[file];
+    if (holder.seq !== undefined && holder.seq !== speakSeq) return null;
+    return fetch(file).then(function (res) {
+      if (!res.ok) throw new Error("audio load failed");
+      return res.arrayBuffer();
+    }).then(function (buf) {
+      return audioCtx.decodeAudioData(buf);
+    }).then(function (decoded) {
+      audioBuffers[file] = decoded;
+      audioBufferOrder.push(file);
+      // 弱いスマホでも重くならないよう、覚えておくのは最近の2ファイルまで。
+      while (audioBufferOrder.length > 2) {
+        delete audioBuffers[audioBufferOrder.shift()];
+      }
+      return decoded;
+    });
   });
+  holder.task = task;
+  audioBufferPromises[file] = holder;
+  var clear = function () {
+    if (audioBufferPromises[file] === holder) delete audioBufferPromises[file];
+  };
+  task.then(clear, clear);
+  audioDecodeChain = task.then(function () {}, function () {});
+  return task;
 }
 function speak(text) {
   // 再生が終わったら true、途中で別の再生に割り込まれたら false で解決する。
@@ -866,19 +891,26 @@ function speak(text) {
     if (!audioCtx) audioCtx = new AC();
     var resume = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
     return resume.then(function () {
-      return loadAudioBuffer(index.files[entry[0]]);
+      return loadAudioBuffer(index.files[entry[0]], seq);
     }).then(function (buffer) {
-      if (seq !== speakSeq) { resolve(false); return; }
+      if (!buffer || seq !== speakSeq) { resolve(false); return; }
       stopCurrentAudio();
       var src = audioCtx.createBufferSource();
       src.buffer = buffer;
       src.connect(audioCtx.destination);
       currentSource = src;
-      src.onended = function () {
+      var clipSec = Math.max(0.05, entry[2] - entry[1]);
+      var ended = false;
+      var finishSrc = function () {
+        if (ended) return;
+        ended = true;
         if (currentSource === src) currentSource = null;
         resolve(seq === speakSeq);
       };
-      src.start(0, entry[1], Math.max(0.05, entry[2] - entry[1]));
+      src.onended = finishSrc;
+      // 端末の都合で onended が来なくても、待ち続けないようにする。
+      window.setTimeout(finishSrc, (clipSec + 2) * 1000);
+      src.start(0, entry[1], clipSec);
     }).catch(function () {
       if (seq === speakSeq) speakFallback(text, resolve); else resolve(false);
     });
@@ -2166,7 +2198,20 @@ function startTestFlight() {
   var flying = testState.flying;
   if (!flying || testState.animatedKey === flying.key) return;
   var el = app.querySelector(".test-flying");
-  if (!el || !el.animate) return;
+  if (!el || !el.animate) {
+    // 飛ぶ動きが使えない端末でも、busy のまま固まらないように
+    // そのまま入ったことにする。
+    testState.animatedKey = flying.key;
+    if (flying.kind === "place" && flying.cardId !== null) {
+      finishTestPlace(flying.cardId, flying.boxIndex);
+    } else {
+      testState.busy = false;
+      testState.flying = null;
+      drawTest();
+      processTestQueue();
+    }
+    return;
+  }
   testState.animatedKey = flying.key;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dur = reduced ? 0.35 : 1;
